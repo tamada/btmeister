@@ -1,8 +1,9 @@
 ---
 title: ":anchor: Install"
+date: 2024-06-10
 ---
 
-### :beer: Homebrew
+## :beer: Homebrew
 
 `btmeister` supports installation via [Homebrew](https://brew.sh/).
 
@@ -12,7 +13,7 @@ title: ":anchor: Install"
 brew install tamada/tap/btmeister
 ```
 
-### :muscle: Install yourself
+## :muscle: Install yourself
 
 Clone the project from GitHub and compile it like follows.
 
