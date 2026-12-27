@@ -5,7 +5,7 @@ mod markdown;
 mod xml;
 mod yaml;
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::cli::Format;
 use crate::defs::BuildToolDef;
@@ -42,20 +42,15 @@ pub fn build_formatter(format: Format) -> Box<dyn Formatter> {
     }
 }
 
-pub(crate) fn convert_to_map(tools: &BuildTools) -> std::collections::HashMap<String, Vec<&BuildTool>> {
-    let mut map: HashMap<String, Vec<&BuildTool>> = HashMap::new();
+/// Groups the detected build tools by name.
+/// The result is ordered by name, so that the output is the same on every run.
+pub(crate) fn convert_to_map(tools: &BuildTools) -> BTreeMap<String, Vec<&BuildTool>> {
+    let mut map: BTreeMap<String, Vec<&BuildTool>> = BTreeMap::new();
     for bt in &tools.tools {
-        let key = bt.def.name.clone();
-        if let Some(v) = map.get_mut(&key) {
-            v.push(bt);
-        } else {
-            map.insert(key, vec![bt]);
-        }
+        map.entry(bt.def.name.clone()).or_default().push(bt);
     }
     map
 }
-
-
 
 #[cfg(test)]
 pub fn fake_build_def() -> BuildToolDef {
@@ -99,5 +94,25 @@ mod tests {
         assert_eq!("markdown", build_formatter(Format::Markdown).name());
         assert_eq!("xml", build_formatter(Format::Xml).name());
         assert_eq!("yaml", build_formatter(Format::Yaml).name());
+    }
+
+    #[test]
+    fn test_convert_to_map_is_sorted_and_grouped() {
+        let tool = |name: &str, path: &str| BuildTool {
+            path: path.into(),
+            def: BuildToolDef::new(name.to_string(), vec![], "https://example.com".to_string()),
+        };
+        let tools = BuildTools {
+            base: "base".into(),
+            tools: vec![
+                tool("Make", "base/b/Makefile"),
+                tool("Cargo", "base/Cargo.toml"),
+                tool("Make", "base/a/Makefile"),
+                tool("Ant", "base/build.xml"),
+            ],
+        };
+        let map = convert_to_map(&tools);
+        assert_eq!(vec!["Ant", "Cargo", "Make"], map.keys().collect::<Vec<_>>());
+        assert_eq!(2, map["Make"].len());
     }
 }

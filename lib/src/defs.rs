@@ -319,10 +319,7 @@ mod test {
     #[test]
     fn test_filter_include_files() {
         let defs = BuildToolDefs::default();
-        let filtered = defs.filter(Filter::include_files(vec![
-            "Makefile",
-            "Fake",
-        ]));
+        let filtered = defs.filter(Filter::include_files(vec!["Makefile", "Fake"]));
         assert_eq!(1, filtered.len());
     }
 
