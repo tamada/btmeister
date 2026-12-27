@@ -30,7 +30,7 @@ jobs:
           auth_header="$(git config --local --get http.https://github.com/.extraheader)"
           git submodule sync --recursive
           git -c "http.extraheader=$auth_header" -c protocol.version=2 submodule update --init --force --recursive --depth=1
-          git worktree add site/public gh-pages
+          git worktree add docs/public gh-pages
 
       - name: Update Version
         run: |
@@ -41,8 +41,8 @@ jobs:
           regex1='s/v[0-9]*\.[0-9]*\.[0-9]*/v${{ steps.vars.outputs.tag }}/g'
           regex2='s/btmeister:[0-9]*\.[0-9]*\.[0-9]*/btmeister:${{ steps.vars.outputs.tag }}/g'
           sed -e $regex1 -e $regex2 README.md > a ; mv a README.md
-          sed -e $regex1 -e $regex2 site/content/_index.md > a ; mv a site/content/_index.md
-          sed -e $regex2 site/content/usage.md > a ; mv a site/content/usage.md
+          sed -e $regex1 -e $regex2 docs/content/_index.md > a ; mv a docs/content/_index.md
+          sed -e $regex2 docs/content/usage.md > a ; mv a docs/content/usage.md
           # no need to commit error when pushing the same version twice or more because no need to commit.
           # therefore, ignore the error.
           git commit -a -m "update version to ${{ steps.vars.outputs.tag }}, ready to publish v${{ steps.vars.outputs.tag }}" || true
