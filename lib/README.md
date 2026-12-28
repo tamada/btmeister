@@ -33,6 +33,17 @@ The schema of the definition JSON file is as follows.
                     "type": "string"
                 }
             },
+            "contents": {
+                "description": "The regular expressions for the contents of the build files. The keys are the file names. Such a file belongs to the tool only if one of them matches, or if a marker of the tool is found.",
+                "type": "object",
+                "additionalProperties": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
             "url": {
                 "type": "string"
             }
@@ -45,6 +56,11 @@ Several tools can share the name of a build file. For example, Bazel, Blade, Pan
 In this case, `markers` tells which tool the file belongs to.
 The tool of the nearest marker is chosen, from the directory of the build file up to the project directory, or up to the top of the Git repository.
 If no marker is found, the names of the candidates are joined, such as `Bazel|Blade|Pants|please.build`.
+
+Some files, such as `pyproject.toml`, tell the tool by their contents. `contents` has regular expressions for them, for example, `{"pyproject.toml": ["^\\[tool\\.pdm[\\].]"]}`.
+The file is reported for each tool with a match. If no tool matches and no marker is found, the file is not reported.
+`^` and `$` match at the beginning and the end of each line.
+See [regex](https://docs.rs/regex/latest/regex/#syntax) for the syntax.
 
 The default definition list is shown in `--list-defs` option of BtMeister.
 BtMeister also can accept `--append-defs` option to specify the additional definitions.
