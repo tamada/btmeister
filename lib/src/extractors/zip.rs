@@ -17,6 +17,8 @@ impl Extractor for ZipExtractor {
         // Read only the names, without opening the entries.
         // Therefore, any compression method and encrypted entries are accepted.
         zip.file_names()
+            // The names of directories end with a slash.
+            .filter(|name| !matches!(name, Ok(name) if name.ends_with('/')))
             .map(|name| match name {
                 Ok(name) => Ok(name.into_owned()),
                 Err(e) => Err(MeisterError::IO(e.into())),
@@ -41,12 +43,9 @@ mod tests {
         let file = PathBuf::from("../testdata/fibonacci.zip");
         match extractor.list_entries(file) {
             Ok(r) => {
-                assert_eq!(r.len(), 16);
-                assert_eq!(r.get(6), Some("fibonacci/.gitignore".to_string()).as_ref());
-                assert_eq!(
-                    r.get(7),
-                    Some("fibonacci/build.gradle".to_string()).as_ref()
-                );
+                assert!(r.contains(&"fibonacci/.gitignore".to_string()));
+                assert!(r.contains(&"fibonacci/build.gradle".to_string()));
+                assert!(r.iter().all(|name| !name.ends_with('/')), "{r:?}");
             }
             Err(_) => panic!("Error listing archive"),
         }

@@ -102,6 +102,9 @@ fn list_tar<R: Read>(mut archive: tar::Archive<R>) -> Result<Vec<String>> {
     let mut result = Vec::<String>::new();
     for entry in archive.entries().unwrap() {
         let entry = entry.unwrap();
+        if entry.header().entry_type().is_dir() {
+            continue;
+        }
         let path = entry.header().path().unwrap();
         result.push(format!("{}", path.to_string_lossy()));
     }
@@ -181,6 +184,25 @@ mod tests {
             }
             Err(_) => panic!("Error listing archive"),
         }
+    }
+
+    #[test]
+    fn test_list_tar_skips_directories() {
+        let mut builder = tar::Builder::new(vec![]);
+        for (path, entry_type) in [
+            ("p/Makefile", tar::EntryType::Directory),
+            ("p/Cargo.toml", tar::EntryType::Regular),
+        ] {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(entry_type);
+            header.set_size(0);
+            builder
+                .append_data(&mut header, path, std::io::empty())
+                .unwrap();
+        }
+        let data = builder.into_inner().unwrap();
+        let entries = list_tar(Archive::new(data.as_slice())).unwrap();
+        assert_eq!(vec!["p/Cargo.toml"], entries);
     }
 
     #[test]

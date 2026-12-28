@@ -140,6 +140,9 @@ pub fn is_supported_archive_format<P: AsRef<Path>>(arg: P) -> bool {
     false
 }
 
+/// The directory for the data of git. The files in it are never build files.
+const GIT_DIR: &str = ".git";
+
 /// a result of the project.
 pub type Result<T> = std::result::Result<T, MeisterError>;
 
@@ -276,8 +279,11 @@ impl Meister {
         match extractors::list_entries(base.clone()) {
             Err(e) => Err(e),
             Ok(entries) => {
-                for entry in entries {
-                    if let Some(bt) = find_build_tool(self, &PathBuf::from(entry)) {
+                for entry in entries.iter().map(Path::new) {
+                    if entry.iter().any(|name| name == GIT_DIR) {
+                        continue;
+                    }
+                    if let Some(bt) = find_build_tool(self, entry) {
                         tools.push(bt);
                     }
                 }
@@ -293,6 +299,9 @@ impl Meister {
         for entry in walker {
             match entry {
                 Ok(entry) => {
+                    if !is_file(&entry) {
+                        continue;
+                    }
                     let target_path = entry.path();
                     let target = match target_path.strip_prefix(&base) {
                         Ok(p) => p,
@@ -338,6 +347,15 @@ fn find_build_tool(meister: &Meister, path: &Path) -> Option<BuildTool> {
     None
 }
 
+/// Returns true if the entry is a file or a symbolic link to a file.
+fn is_file(entry: &ignore::DirEntry) -> bool {
+    match entry.file_type() {
+        Some(t) if t.is_symlink() => entry.path().is_file(),
+        Some(t) => t.is_file(),
+        None => false,
+    }
+}
+
 fn build_walker(base: PathBuf, its: &[IgnoreType]) -> ignore::Walk {
     let its = normalize_ignore_types(its);
     log::info!(
@@ -353,6 +371,8 @@ fn build_walker(base: PathBuf, its: &[IgnoreType]) -> ignore::Walk {
         .git_global(its.contains(&IgnoreType::GitGlobal))
         .git_exclude(its.contains(&IgnoreType::GitExclude))
         .ignore(its.contains(&IgnoreType::Ignore))
+        // Search it only if it is given as the project itself (depth 0).
+        .filter_entry(|entry| entry.depth() == 0 || entry.file_name() != GIT_DIR)
         .build()
 }
 
@@ -536,6 +556,84 @@ mod tests {
                 assert_eq!("hello/Cargo.toml".to_string(), p);
             }
         }
+    }
+
+    /// Creates a new directory for a test, and removes it at the end of the test.
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("btmeister-{name}-{}", std::process::id()));
+            std::fs::create_dir(&dir).unwrap();
+            TempDir(dir)
+        }
+
+        fn write(&self, path: &str) {
+            let path = self.0.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn found_paths(base: PathBuf) -> Vec<String> {
+        let r = Meister::default().find(base).unwrap();
+        let mut paths = r
+            .tools
+            .iter()
+            .map(|t| t.path.to_string_lossy().replace('\\', "/"))
+            .collect::<Vec<_>>();
+        paths.sort();
+        paths
+    }
+
+    #[test]
+    fn test_find_only_files_outside_git() {
+        let dir = TempDir::new("find");
+        dir.write("Cargo.toml");
+        dir.write("Makefile/readme.txt");
+        dir.write("sub/Makefile");
+        dir.write(".github/workflows/test.yml");
+        dir.write(".git/refs/heads/Makefile");
+        dir.write("sub/.git/Rakefile");
+        assert_eq!(
+            vec![".github/workflows/test.yml", "Cargo.toml", "sub/Makefile"],
+            found_paths(dir.0.clone())
+        );
+        assert_eq!(vec!["refs/heads/Makefile"], found_paths(dir.0.join(".git")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_find_symbolic_links() {
+        use std::os::unix::fs::symlink;
+        let dir = TempDir::new("symlink");
+        dir.write("dir/file.txt");
+        symlink("dir/file.txt", dir.0.join("Makefile")).unwrap();
+        symlink("dir", dir.0.join("BUILD")).unwrap();
+        symlink("nowhere", dir.0.join("Rakefile")).unwrap();
+        assert_eq!(vec!["Makefile"], found_paths(dir.0.clone()));
+    }
+
+    #[test]
+    fn test_find_archive_skips_git() {
+        let dir = TempDir::new("archive");
+        let archive = dir.0.join("test.tar");
+        let mut builder = tar::Builder::new(std::fs::File::create(&archive).unwrap());
+        for path in ["p/Cargo.toml", "p/.git/refs/heads/Makefile"] {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(0);
+            builder
+                .append_data(&mut header, path, std::io::empty())
+                .unwrap();
+        }
+        builder.into_inner().unwrap();
+        assert_eq!(vec!["p/Cargo.toml"], found_paths(archive));
     }
 
     #[test]

@@ -5,6 +5,7 @@ use crate::{MeisterError, Result};
 use std::{ffi::OsStr, path::PathBuf};
 
 trait Extractor {
+    /// Returns the paths of the entries in the archive, except for directories.
     fn list_entries(&self, archive_file: PathBuf) -> Result<Vec<String>>;
 
     #[cfg(test)]
