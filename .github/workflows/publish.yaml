@@ -60,7 +60,7 @@ jobs:
 
       - name: Build site
         run: |
-          cargo llvm-cov --html
+          cargo llvm-cov --locked --html
           mkdir -p docs/static/coverage
           cp -r target/llvm-cov/html/* docs/static/coverage/
           hugo -s docs

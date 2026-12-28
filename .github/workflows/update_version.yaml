@@ -36,6 +36,8 @@ jobs:
         run: |
           sed "s/^version = \"[0-9.]*\"$/version = \"${{ steps.vars.outputs.tag }}\"/" Cargo.toml > a
           mv a Cargo.toml
+          # Update only the versions of this workspace in Cargo.lock. The builds fail if they differ.
+          cargo update --workspace
           sed "s/^ARG VERSION=[0-9.]*$/ARG VERSION=${{ steps.vars.outputs.tag }}/" Dockerfile > a
           mv a Dockerfile
           regex1='s/v[0-9]*\.[0-9]*\.[0-9]*/v${{ steps.vars.outputs.tag }}/g'
