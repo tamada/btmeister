@@ -279,12 +279,24 @@ impl Meister {
         match extractors::list_entries(base.clone()) {
             Err(e) => Err(e),
             Ok(entries) => {
-                for entry in entries.iter().map(Path::new) {
+                let entries = entries.iter().map(Path::new).collect::<Vec<_>>();
+                let root = find_archive_root(&entries);
+                for entry in entries {
                     if entry.iter().any(|name| name == GIT_DIR) {
                         continue;
                     }
-                    if let Some(bt) = find_build_tool(self, entry) {
-                        tools.push(bt);
+                    let path = entry.strip_prefix(".").unwrap_or(entry);
+                    // Fall back on the whole path, because the root may be a part of a build file,
+                    // for example, in an archive only of ".github".
+                    let found = root
+                        .and_then(|root| path.strip_prefix(root).ok())
+                        .and_then(|path| find_build_tool(self, path))
+                        .or_else(|| find_build_tool(self, path));
+                    if let Some(bt) = found {
+                        tools.push(BuildTool {
+                            path: entry.to_path_buf(),
+                            def: bt.def,
+                        });
                     }
                 }
                 Ok(BuildTools { base, tools })
@@ -331,6 +343,27 @@ impl Meister {
             Err(MeisterError::Array(errs))
         }
     }
+}
+
+/// Returns the top-level directory of the archive if it contains all entries.
+/// Archives usually have such a directory, which corresponds to the project directory.
+fn find_archive_root<'a>(entries: &[&'a Path]) -> Option<&'a Path> {
+    let mut root = None;
+    for entry in entries {
+        let path = entry.strip_prefix(".").unwrap_or(entry);
+        let mut names = path.iter();
+        let top = names.next()?;
+        // macOS adds these entries for the attributes of the files.
+        if top == "__MACOSX" || top.to_string_lossy().starts_with("._") {
+            continue;
+        }
+        // A file at the top level, or the second top-level directory.
+        if names.next().is_none() || root.is_some_and(|root| root != top) {
+            return None;
+        }
+        root = Some(top);
+    }
+    root.map(Path::new)
 }
 
 fn find_build_tool(meister: &Meister, path: &Path) -> Option<BuildTool> {
@@ -620,12 +653,12 @@ mod tests {
         assert_eq!(vec!["Makefile"], found_paths(dir.0.clone()));
     }
 
-    #[test]
-    fn test_find_archive_skips_git() {
-        let dir = TempDir::new("archive");
+    /// Finds the build files in a tar file with the given entries.
+    fn found_paths_in_tar(name: &str, entries: &[&str]) -> Vec<String> {
+        let dir = TempDir::new(name);
         let archive = dir.0.join("test.tar");
         let mut builder = tar::Builder::new(std::fs::File::create(&archive).unwrap());
-        for path in ["p/Cargo.toml", "p/.git/refs/heads/Makefile"] {
+        for path in entries {
             let mut header = tar::Header::new_gnu();
             header.set_size(0);
             builder
@@ -633,7 +666,59 @@ mod tests {
                 .unwrap();
         }
         builder.into_inner().unwrap();
-        assert_eq!(vec!["p/Cargo.toml"], found_paths(archive));
+        found_paths(archive)
+    }
+
+    #[test]
+    fn test_find_archive_skips_git() {
+        let entries = ["p/Cargo.toml", "p/.git/refs/heads/Makefile"];
+        assert_eq!(
+            vec!["p/Cargo.toml"],
+            found_paths_in_tar("tar-git", &entries)
+        );
+    }
+
+    #[test]
+    fn test_find_path_patterns_in_archive() {
+        // under the common top-level directory
+        let entries = ["p/.github/workflows/a.yml", "p/sub/.github/workflows/b.yml"];
+        assert_eq!(entries[..1], found_paths_in_tar("tar-top", &entries));
+        // without the common directory
+        let entries = [".github/workflows/a.yml", "src/main.rs"];
+        assert_eq!(entries[..1], found_paths_in_tar("tar-flat", &entries));
+        // the common directory is a part of the pattern
+        let entries = [".github/workflows/a.yml"];
+        assert_eq!(entries[..], found_paths_in_tar("tar-only", &entries));
+    }
+
+    #[test]
+    fn test_find_archive_root() {
+        fn root<'a>(entries: &[&'a str]) -> Option<&'a str> {
+            let paths = entries.iter().map(|e| Path::new(*e)).collect::<Vec<_>>();
+            find_archive_root(&paths).map(|p| p.to_str().unwrap())
+        }
+        assert_eq!(Some("p"), root(&["p/a", "p/b/c"]));
+        assert_eq!(Some("p"), root(&["./p/a", "./p/b"]));
+        assert_eq!(Some("p"), root(&["p/a", "__MACOSX/p/._a", "._p"]));
+        assert_eq!(None, root(&["p/a", "q/b"]));
+        assert_eq!(None, root(&["p/a", "b"]));
+        assert_eq!(None, root(&[]));
+    }
+
+    #[test]
+    fn test_find_nested_path_patterns() {
+        let dir = TempDir::new("nested");
+        let nested = [
+            ".devcontainer/devcontainer.json",
+            ".vscode/tasks.json",
+            "sub/.devcontainer/devcontainer.json",
+            "sub/.vscode/tasks.json",
+        ];
+        nested.iter().for_each(|path| dir.write(path));
+        dir.write("x.vscode/tasks.json");
+        // GitHub reads only the workflows at the root of the repository.
+        dir.write("sub/.github/workflows/a.yml");
+        assert_eq!(nested[..], found_paths(dir.0.clone()));
     }
 
     #[test]

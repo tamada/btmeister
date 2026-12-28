@@ -102,7 +102,9 @@ fn list_tar<R: Read>(mut archive: tar::Archive<R>) -> Result<Vec<String>> {
     let mut result = Vec::<String>::new();
     for entry in archive.entries().unwrap() {
         let entry = entry.unwrap();
-        if entry.header().entry_type().is_dir() {
+        let entry_type = entry.header().entry_type();
+        // The archives made by "git archive", such as those of GitHub, have a global header.
+        if entry_type.is_dir() || entry_type.is_pax_global_extensions() {
             continue;
         }
         let path = entry.header().path().unwrap();
