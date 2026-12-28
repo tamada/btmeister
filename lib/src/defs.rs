@@ -7,6 +7,8 @@
  * - Load from the asset file and append the definitions from the other file.
  * - Load from the given file and append the definitions from the other file.
  *
+ * An appended definition replaces the existing one with the same name (see [BuildToolDefs::override_with]).
+ *
  * The definition file must be a JSON format file ([JSON schema](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json.schema)).
  * The example of the definition file is as follows and the default definition file is [here](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json).
  *
@@ -53,7 +55,7 @@
  * ```
  */
 use core::panic;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::BufReader;
 use std::path::PathBuf;
@@ -199,6 +201,40 @@ impl BuildToolDefs {
         self.defs.append(&mut other.defs);
         self.others.append(&mut other.others);
     }
+
+    /// override_with adds the build tool definitions of the second object before the existing ones.
+    /// The existing definitions with the same names are removed. The names are compared case-insensitively.
+    /// It returns an error and changes nothing if the second object has the same name twice.
+    ///
+    /// Use [BuildToolDefs::extend] to keep all definitions.
+    pub fn override_with(&mut self, second: BuildToolDefs) -> Result<()> {
+        let mut names = HashSet::new();
+        let duplicated = second
+            .defs
+            .iter()
+            .filter(|def| !names.insert(def.name.to_lowercase()))
+            .map(|def| def.name.as_str())
+            .collect::<Vec<_>>();
+        if !duplicated.is_empty() {
+            return Err(MeisterError::Fatal(format!(
+                "{}: defined more than once in the additional definitions",
+                duplicated.join(", ")
+            )));
+        }
+
+        let is_kept = |def: &BuildToolDef| {
+            let kept = !names.contains(&def.name.to_lowercase());
+            if !kept {
+                log::info!("{}: the definition is overridden", def.name);
+            }
+            kept
+        };
+        self.defs.retain(is_kept);
+        self.others.retain(is_kept);
+        self.defs.splice(0..0, second.defs);
+        self.others.splice(0..0, second.others);
+        Ok(())
+    }
 }
 
 /// Returns true if the filter selects the definition.
@@ -258,6 +294,8 @@ impl BuildToolDef {
 ///   - gives `defs` is `None` and `append` is `Some`.
 /// - Load from the given file and append the definitions from the other file.
 ///   - gives both `defs` and `append` is `Some`.
+///
+/// The definitions are appended by [BuildToolDefs::override_with].
 pub fn construct(defs: Option<PathBuf>, append: Option<PathBuf>) -> Result<BuildToolDefs> {
     let def = if let Some(path) = defs {
         log::info!("load definition from {:?}", path.to_string_lossy());
@@ -271,12 +309,12 @@ pub fn construct(defs: Option<PathBuf>, append: Option<PathBuf>) -> Result<Build
         Ok(mut def) => {
             if let Some(append_path) = append {
                 match BuildToolDefs::parse(append_path.clone()) {
-                    Ok(mut additional_defs) => {
+                    Ok(additional_defs) => {
                         log::info!(
                             "load additional definition from {:?}",
                             append_path.to_string_lossy()
                         );
-                        def.append(&mut additional_defs);
+                        def.override_with(additional_defs)?;
                         Ok(def)
                     }
                     Err(e) => Err(e),
@@ -375,8 +413,8 @@ mod test {
     fn test_construct3() {
         let result = construct(None, Some(PathBuf::from("../testdata/append_def.json"))).unwrap();
         let defaults = BuildToolDefs::default();
-        let mut expected = names(&defaults);
-        expected.extend(["Dummy", "Fake"]);
+        let mut expected = vec!["Dummy", "Fake"];
+        expected.extend(names(&defaults));
         assert_eq!(expected, names(&result));
     }
 
@@ -397,6 +435,41 @@ mod test {
 
         assert_eq!(1, defs1.len());
         assert!(!defs1.is_empty());
+    }
+
+    fn defs_of(items: &[(&str, &str)]) -> BuildToolDefs {
+        BuildToolDefs::new(items.iter().map(|(name, file)| {
+            let url = "https://example.com".to_string();
+            BuildToolDef::new(name.to_string(), vec![file.to_string()], url)
+        }))
+    }
+
+    #[test]
+    fn test_override_with() {
+        let mut defs = defs_of(&[("Make", "Makefile"), ("Cargo", "Cargo.toml")]);
+        defs.override_with(defs_of(&[("Fake", "Fakefile"), ("make", "my.mk")]))
+            .unwrap();
+        assert_eq!(vec!["Fake", "make", "Cargo"], names(&defs));
+        assert_eq!(vec!["my.mk"], defs.defs[1].build_files);
+    }
+
+    #[test]
+    fn test_override_with_filtered_definitions() {
+        let defs = defs_of(&[("Make", "Makefile"), ("Cargo", "Cargo.toml")]);
+        let mut defs = defs.filter(Filter::includes(vec!["Cargo"]));
+        defs.override_with(defs_of(&[("Make", "my.mk")])).unwrap();
+        assert_eq!(vec!["Make", "Cargo"], names(&defs));
+        assert!(defs.others.is_empty());
+    }
+
+    #[test]
+    fn test_override_with_duplicated_names() {
+        let mut defs = defs_of(&[("Make", "Makefile")]);
+        let second = defs_of(&[("Make", "a"), ("Fake", "b"), ("MAKE", "c")]);
+        let error = defs.override_with(second).unwrap_err();
+        assert!(matches!(error, MeisterError::Fatal(m) if m.starts_with("MAKE: ")));
+        assert_eq!(vec!["Make"], names(&defs));
+        assert_eq!(vec!["Makefile"], defs.defs[0].build_files);
     }
 
     #[test]

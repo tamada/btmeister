@@ -21,9 +21,9 @@ Register-ArgumentCompleter -Native -CommandName 'btmeister' -ScriptBlock {
 
     $completions = @(switch ($command) {
         'btmeister' {
-            [CompletionResult]::new('-D', '-D ', [CompletionResultType]::ParameterName, 'Specify the definition of the build tools.')
-            [CompletionResult]::new('--definition', '--definition', [CompletionResultType]::ParameterName, 'Specify the definition of the build tools.')
-            [CompletionResult]::new('--append-defs', '--append-defs', [CompletionResultType]::ParameterName, 'Specify the additional definitions of the build tools.')
+            [CompletionResult]::new('-D', '-D ', [CompletionResultType]::ParameterName, 'Specify the definitions of the build tools, instead of all of the default ones.')
+            [CompletionResult]::new('--definition', '--definition', [CompletionResultType]::ParameterName, 'Specify the definitions of the build tools, instead of all of the default ones.')
+            [CompletionResult]::new('--append-defs', '--append-defs', [CompletionResultType]::ParameterName, 'Specify the additional definitions of the build tools. They override the definitions with the same names.')
             [CompletionResult]::new('-I', '-I ', [CompletionResultType]::ParameterName, 'comma separated tool names to include. If start with ''@'', reads from file.')
             [CompletionResult]::new('--includes', '--includes', [CompletionResultType]::ParameterName, 'comma separated tool names to include. If start with ''@'', reads from file.')
             [CompletionResult]::new('-E', '-E ', [CompletionResultType]::ParameterName, 'comma separated tool names to exclude. If start with ''@'', reads from file.')

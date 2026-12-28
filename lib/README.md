@@ -63,4 +63,7 @@ The file is reported for each tool with a match. If no tool matches and no marke
 See [regex](https://docs.rs/regex/latest/regex/#syntax) for the syntax.
 
 The default definition list is shown in `--list-defs` option of BtMeister.
-BtMeister also can accept `--append-defs` option to specify the additional definitions.
+BtMeister also accepts the following options for the definitions.
+
+- `--definition` replaces all of the default definitions.
+- `--append-defs` adds definitions. If a definition with the same name exists, the added one replaces it entirely.
