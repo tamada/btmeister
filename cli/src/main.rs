@@ -53,7 +53,9 @@ fn print_results(r: Vec<BuildTools>, f: Box<dyn Formatter>) -> Result<()> {
     }
 }
 
-fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<Vec<BuildTools>> {
+/// Finds the build tools of each project.
+/// The errors of some projects do not affect the results of the others.
+fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<(Vec<BuildTools>, Vec<MeisterError>)> {
     let meister = Meister::new(defs, opts.ignore_types.clone())?;
     let mut errs = vec![];
     let mut result = vec![];
@@ -63,11 +65,7 @@ fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<Vec<BuildTools>> {
             Err(e) => errs.push(e),
         }
     }
-    if errs.is_empty() {
-        Ok(result)
-    } else {
-        Err(MeisterError::Array(errs))
-    }
+    Ok((result, errs))
 }
 
 #[cfg(debug_assertions)]
@@ -143,9 +141,16 @@ fn perform(opts: cli::Options) -> Result<()> {
     if output_opts.list_defs {
         list_defs(defs, formatter)
     } else {
-        match find_bt(defs, input_opts) {
-            Ok(r) => print_results(r, formatter),
-            Err(e) => Err(e),
+        let (results, mut errs) = find_bt(defs, input_opts)?;
+        if !results.is_empty() {
+            if let Err(e) = print_results(results, formatter) {
+                errs.push(e);
+            }
+        }
+        if errs.is_empty() {
+            Ok(())
+        } else {
+            Err(MeisterError::Array(errs))
         }
     }
 }
@@ -171,7 +176,7 @@ fn errors_to_string(e: MeisterError) -> String {
 }
 
 fn print_error(e: MeisterError) {
-    println!("{}", errors_to_string(e));
+    eprintln!("{}", errors_to_string(e));
 }
 
 fn init_logs(level: &LogLevel) {

@@ -135,7 +135,7 @@ impl Display for IgnoreType {
 
 pub fn is_supported_archive_format<P: AsRef<Path>>(arg: P) -> bool {
     let arg = arg.as_ref();
-    let name = arg.to_str().unwrap().to_lowercase();
+    let name = arg.to_string_lossy().to_lowercase();
     for (_, ext) in extractors::exts().iter() {
         if name.ends_with(ext) {
             return true;
