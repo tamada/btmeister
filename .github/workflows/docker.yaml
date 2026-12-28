@@ -1,46 +1,79 @@
+# Build and try the container image, and push it only for a release.
+# publish.yaml calls this workflow with the tag after creating the release.
+# On pull requests, no tag is given, so the image is not pushed.
 name: docker_image
-
 on:
-  workflow_run:
-    workflows:
-      - "publish_site_release_assets"
-    types:
-      - completed
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Released version to publish again, without the leading 'v'. If empty, nothing is pushed."
+        type: string
+        required: false
+  workflow_call:
+    inputs:
+      tag:
+        description: "Released version to publish, without the leading 'v'."
+        type: string
+        required: true
 
 jobs:
-  build_and_push:
+  image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/btmeister
+      TAG: ${{ inputs.tag }}
     steps:
-      - name: Checkout project
+      - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/v{0}', inputs.tag) || '' }}
 
-      - name: Git Tag name
-        id: vars
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag=$(gh release view --json tagName --jq .tagName)
-          echo "tag=${tag##v}" >> $GITHUB_OUTPUT
-
-# docker image
       - name: Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v3
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
+      # Without the context, the action builds the commit that triggered the workflow,
+      # not the files checked out above.
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: btmeister:try
+
+      - name: Try the image
+        run: |
+          version=$(docker run --rm btmeister:try --version)
+          echo "$version"
+          result=$(docker run --rm -v "$PWD/testdata:/app" btmeister:try --format csv hello.tar.xz)
+          echo "$result"
+          [[ "$result" == *",Cargo"* ]]
+          # The released image must be built from the released source.
+          [[ -z "$TAG" || "$version" == *" $TAG" ]]
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v1
+        if: inputs.tag != ''
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push Docker Images
-        uses: docker/build-push-action@v3
-        with:
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/btmeister:${{ steps.vars.outputs.tag }}
-            ghcr.io/${{ github.repository_owner }}/btmeister:latest
-
+      # Push the image tried above as it is.
+      - name: Push
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker tag btmeister:try "$IMAGE:$TAG"
+          docker push "$IMAGE:$TAG"
+          # Publishing an old version again must not move "latest".
+          if [[ "$(gh release view --json tagName --jq .tagName)" == "v$TAG" ]]; then
+            docker tag btmeister:try "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
