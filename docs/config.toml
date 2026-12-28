@@ -2,8 +2,8 @@ baseURL = "https://tamada.github.io/btmeister"
 languageCode = "en-us"
 defaultContentLanguage = "en"
 title = "Btmeister"
-googleAnalytics = ""
 theme = ["github.com/tamada/hugo_theme_mod", "github.com/nunocoracao/blowfish/v2"]
+googleAnalytics = "G-8QE561TJGZ"
 
 [params]
 logo = "images/logo.svg"
