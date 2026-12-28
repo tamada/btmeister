@@ -83,7 +83,8 @@ pub(crate) struct InputOpts {
         short = 's',
         long = "skip-traverse",
         value_name = "SKIP_DIRs",
-        help = "Specify the skip directories."
+        value_delimiter = ',',
+        help = "Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable."
     )]
     pub(crate) skips: Vec<String>,
 

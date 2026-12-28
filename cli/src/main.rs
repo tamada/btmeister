@@ -56,7 +56,7 @@ fn print_results(r: Vec<BuildTools>, f: Box<dyn Formatter>) -> Result<()> {
 /// Finds the build tools of each project.
 /// The errors of some projects do not affect the results of the others.
 fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<(Vec<BuildTools>, Vec<MeisterError>)> {
-    let meister = Meister::new(defs, opts.ignore_types.clone())?;
+    let meister = Meister::new_with_excludes(defs, opts.ignore_types.clone(), opts.skips.clone())?;
     let mut errs = vec![];
     let mut result = vec![];
     for project in opts.projects()? {

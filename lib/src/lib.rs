@@ -225,7 +225,8 @@ impl BuildTools {
 /// In use of user own build tool definitions, use `Meister::new` method for building the object.
 pub struct Meister {
     tools: Vec<Tool>,
-    excludes: MultipleMatcher,
+    /// the directories not to be searched.
+    skips: SkipDirs,
     /// the tools not to be reported, used only for finding the tool of a shared file.
     others: Vec<Tool>,
     its: Vec<IgnoreType>,
@@ -254,12 +255,14 @@ impl Meister {
         Meister::new_with_excludes(defs, its, vec![])
     }
 
-    /// creates a instance of Meister object with the specified build tool definitions, ignore types, and exclude patterns.
+    /// creates a instance of Meister object with the specified build tool definitions, ignore types, and directories to skip.
+    /// `skips` has the names of the directories, such as `vendor`, or the paths, such as `third_party/lib`.
+    /// The directories are skipped at any depth in the project. Partial names do not match.
     /// If `its` was the empty, the default value ([IgnoreType::Default]) will be used.
     pub fn new_with_excludes(
         defs: BuildToolDefs,
         its: Vec<IgnoreType>,
-        excludes: Vec<String>,
+        skips: Vec<String>,
     ) -> Result<Self> {
         let its2 = if its.is_empty() {
             vec![IgnoreType::Default]
@@ -274,7 +277,7 @@ impl Meister {
         Ok(Self {
             tools: build_tools(defs.defs)?,
             others: build_tools(others)?,
-            excludes: build_exclude_matchers(excludes),
+            skips: SkipDirs::new(skips),
             its: its2,
         })
     }
@@ -319,10 +322,15 @@ impl Meister {
                         continue;
                     }
                     let path = entry.strip_prefix(".").unwrap_or(entry);
+                    // The top-level directory is the project itself, so its name does not matter.
+                    let in_project = root.and_then(|root| path.strip_prefix(root).ok());
+                    let dir = in_project.unwrap_or(path).parent();
+                    if dir.is_some_and(|dir| self.skips.contains(dir)) {
+                        continue;
+                    }
                     // Fall back on the whole path, because the root may be a part of a build file,
                     // for example, in an archive only of ".github".
-                    let mut found = root
-                        .and_then(|root| path.strip_prefix(root).ok())
+                    let mut found = in_project
                         .map(|name| self.find_defs(name, path, &project))
                         .unwrap_or_default();
                     if found.is_empty() {
@@ -398,7 +406,7 @@ impl Meister {
     fn find_directory(&self, base: PathBuf) -> Result<BuildTools> {
         let mut result = vec![];
         let mut warnings = vec![];
-        let walker = build_walker(base.clone(), &self.its);
+        let walker = build_walker(base.clone(), &self.its, &self.skips);
         let project = Project::directory(&base);
         for entry in walker {
             match entry {
@@ -411,19 +419,11 @@ impl Meister {
                         Ok(p) => p,
                         Err(_) => target_path,
                     };
-                    log::debug!(
-                        "excludes: {:?} {} ({})",
-                        target,
-                        self.excludes.matches(target),
-                        self.excludes.matchers.len()
-                    );
-                    if !self.excludes.matches(target) {
-                        let found = self.find_defs(target, target, &project);
-                        result.extend(found.into_iter().map(|def| BuildTool {
-                            path: target.to_path_buf(),
-                            def,
-                        }));
-                    }
+                    let found = self.find_defs(target, target, &project);
+                    result.extend(found.into_iter().map(|def| BuildTool {
+                        path: target.to_path_buf(),
+                        def,
+                    }));
                 }
                 // The project itself is not readable.
                 Err(e) if e.depth() == Some(0) => {
@@ -477,7 +477,9 @@ fn is_file(entry: &ignore::DirEntry) -> bool {
     }
 }
 
-fn build_walker(base: PathBuf, its: &[IgnoreType]) -> ignore::Walk {
+fn build_walker(base: PathBuf, its: &[IgnoreType], skips: &SkipDirs) -> ignore::Walk {
+    let skips = skips.clone();
+    let project = base.clone();
     let its = normalize_ignore_types(its);
     log::info!(
         "ignore types: {}",
@@ -493,7 +495,14 @@ fn build_walker(base: PathBuf, its: &[IgnoreType]) -> ignore::Walk {
         .git_exclude(its.contains(&IgnoreType::GitExclude))
         .ignore(its.contains(&IgnoreType::Ignore))
         // Search it only if it is given as the project itself (depth 0).
-        .filter_entry(|entry| entry.depth() == 0 || entry.file_name() != GIT_DIR)
+        .filter_entry(move |entry| {
+            let path = entry.path();
+            let is_skipped = || {
+                entry.file_type().is_some_and(|t| t.is_dir())
+                    && skips.contains(path.strip_prefix(&project).unwrap_or(path))
+            };
+            entry.depth() == 0 || (entry.file_name() != GIT_DIR && !is_skipped())
+        })
         .build()
 }
 
@@ -542,13 +551,34 @@ fn build_matcher(def: BuildToolDef) -> Result<MultipleMatcher> {
     }
 }
 
-fn build_exclude_matchers(excludes: Vec<String>) -> MultipleMatcher {
-    let matchers = excludes
-        .iter()
-        .map(|e| PartialMatcher { pattern: e.clone() })
-        .map(|m| Box::new(m) as Box<dyn Matcher>)
-        .collect::<Vec<Box<dyn Matcher>>>();
-    MultipleMatcher { matchers }
+/// The directories to skip in searching build files.
+#[derive(Clone)]
+struct SkipDirs {
+    dirs: Vec<PathBuf>,
+}
+
+impl SkipDirs {
+    fn new(dirs: Vec<String>) -> Self {
+        let dirs = dirs
+            .iter()
+            // Remove "." at the beginning, and separators at the end.
+            .map(|dir| {
+                let dir = Path::new(dir.trim());
+                dir.strip_prefix(".").unwrap_or(dir).components().collect()
+            })
+            // An empty path would match all directories.
+            .filter(|dir: &PathBuf| !dir.as_os_str().is_empty())
+            .collect();
+        SkipDirs { dirs }
+    }
+
+    /// Returns true if the directory, or one of its parents, should be skipped.
+    /// `dir` is the relative path from the project.
+    fn contains(&self, dir: &Path) -> bool {
+        self.dirs
+            .iter()
+            .any(|skip| dir.ancestors().any(|parent| parent.ends_with(skip)))
+    }
 }
 
 fn build_contents(def: &BuildToolDef) -> Result<HashMap<String, RegexSet>> {
@@ -594,10 +624,6 @@ struct PathGlobMatcher {
     pattern: Box<dyn PathMatcher>,
 }
 
-struct PartialMatcher {
-    pattern: String,
-}
-
 impl Matcher for MultipleMatcher {
     fn matches(&self, p: &Path) -> bool {
         self.matchers.iter().any(|m| m.matches(p))
@@ -623,22 +649,6 @@ impl Matcher for PathGlobMatcher {
             self.pattern.matches(p)
         );
         self.pattern.matches(p)
-    }
-}
-
-impl Matcher for PartialMatcher {
-    fn matches(&self, p: &Path) -> bool {
-        if let Some(path) = p.to_str() {
-            log::debug!(
-                "PartialMatcher: {} {}: {}",
-                path,
-                self.pattern,
-                path.contains(&self.pattern)
-            );
-            path.contains(&self.pattern)
-        } else {
-            false
-        }
     }
 }
 
@@ -1183,27 +1193,62 @@ mod tests {
     }
 
     #[test]
-    fn test_partial_matcher() {
-        let matcher = PartialMatcher {
-            pattern: "testdata".to_string(),
+    fn test_skip_dirs() {
+        let contains = |skip: &str, dir: &str| {
+            SkipDirs::new(vec!["other".to_string(), skip.to_string()]).contains(Path::new(dir))
         };
-        assert!(matcher.matches(&PathBuf::from("testdata/hello.txt")));
-        assert!(matcher.matches(&PathBuf::from("target/testdata/hello.txt")));
-        assert!(matcher.matches(&PathBuf::from("./testdata")));
-        assert!(matcher.matches(&PathBuf::from("testdata")));
+        for skip in ["app", "./app", "app/", " app "] {
+            assert!(contains(skip, "app"), "{skip}");
+            assert!(contains(skip, "a/app/b"), "{skip}");
+            assert!(!contains(skip, "myapp"), "{skip}");
+            assert!(!contains(skip, "app2/b"), "{skip}");
+            assert!(!contains(skip, ""), "{skip}");
+        }
+        assert!(contains("a/app", "a/app/b"));
+        assert!(contains("a/app", "c/a/app"));
+        assert!(!contains("a/app", "a/b/app"));
+        assert!(!contains("a/app", "a"));
+        for skip in ["", " ", ".", "./"] {
+            assert!(!contains(skip, "app"), "{skip}");
+        }
     }
 
     #[test]
-    fn test_multiple_partial_matcher() {
-        let matcher = MultipleMatcher {
-            matchers: vec![Box::new(PartialMatcher {
-                pattern: "testdata".to_string(),
-            })],
-        };
-        assert!(matcher.matches(&PathBuf::from("testdata/hello.txt")));
-        assert!(matcher.matches(&PathBuf::from("target/testdata/hello.txt")));
-        assert!(matcher.matches(&PathBuf::from("./testdata")));
-        assert!(matcher.matches(&PathBuf::from("testdata")));
+    fn test_find_with_skips() {
+        let dir = TempDir::new("vendor");
+        let files = [
+            "vendor/Makefile",
+            "app/Cargo.toml",
+            "app/vendor/x/Rakefile",
+            "myvendor/pom.xml",
+        ];
+        let archive = dir.0.join("vendor.tar");
+        let mut builder = tar::Builder::new(std::fs::File::create(&archive).unwrap());
+        for file in files {
+            dir.write(&format!("vendor/{file}"));
+            let mut header = tar::Header::new_gnu();
+            header.set_size(0);
+            let path = format!("vendor/{file}");
+            builder
+                .append_data(&mut header, path, std::io::empty())
+                .unwrap();
+        }
+        builder.into_inner().unwrap();
+
+        let skips = vec!["vendor".to_string(), "Cargo.toml".to_string()];
+        let meister = Meister::new_with_excludes(BuildToolDefs::default(), vec![], skips).unwrap();
+        // The name of the project itself does not matter.
+        for (project, root) in [(dir.0.join("vendor"), ""), (archive, "vendor/")] {
+            let found = meister.find(project).unwrap();
+            let mut paths = found
+                .tools
+                .iter()
+                .map(|t| t.path.to_string_lossy().replace('\\', "/"))
+                .collect::<Vec<_>>();
+            paths.sort();
+            let expected = ["app/Cargo.toml", "myvendor/pom.xml"];
+            assert_eq!(expected.map(|p| format!("{root}{p}")).to_vec(), paths);
+        }
     }
 
     #[test]

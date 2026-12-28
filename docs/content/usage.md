@@ -21,6 +21,8 @@ Options:
       --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools.
   -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
                                    [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
+  -s, --skip-traverse <SKIP_DIRs>  Specify the names or the relative paths of the directories to skip.
+                                   Comma separated values are acceptable.
   -L, --list-defs                  Print the build tools' definition list
   -f, --format <FORMAT>            Specify the output format [default: default] 
                                    [possible values: csv, default, json, markdown, xml, yaml]

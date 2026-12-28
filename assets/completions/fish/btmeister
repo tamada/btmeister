@@ -10,7 +10,7 @@ ignore\t'ignore respecting `.ignore` file'
 git-ignore\t'ignore respecting `.gitignore` file'
 git-global\t'ignore respecting global git ignore file'
 git-exclude\t'ignore respecting `.git/info/exclude` file'"
-complete -c btmeister -s s -l skip-traverse -d 'Specify the skip directories.' -r
+complete -c btmeister -s s -l skip-traverse -d 'Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.' -r
 complete -c btmeister -s f -l format -d 'Specify the output format' -r -f -a "csv\t''
 default\t''
 json\t''
