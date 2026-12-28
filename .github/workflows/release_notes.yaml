@@ -1,0 +1,22 @@
+# Check before the merge that the notes of the version to be released exist.
+name: release_notes
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  release_notes:
+    if: startsWith(github.head_ref, 'release/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the release notes
+        run: |
+          file=".github/release-notes/${GITHUB_HEAD_REF#release/}.md"
+          if ! grep -q '[^[:space:]]' "$file"; then
+            echo "::error::$file is missing or empty. See .github/release-notes/README.md."
+            exit 1
+          fi

@@ -85,6 +85,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
       - name: Download the packages
         uses: actions/download-artifact@v4
         with:
@@ -100,7 +105,7 @@ jobs:
         run: |
           ls -l dist
           test "$(ls dist/*.tar.gz | wc -l)" -eq 5
-          gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes "" dist/*.tar.gz
+          gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes-file ".github/release-notes/$TAG.md" dist/*.tar.gz
 
   image:
     needs: [setup, release]
