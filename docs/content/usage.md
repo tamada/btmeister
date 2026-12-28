@@ -116,6 +116,7 @@ The btmeister supports the following build tools.
 - [llmk](https://github.com/wtsnjp/llmk)
 - [Make](https://www.gnu.org/software/make/)
 - [Mage](https://magefile.org/)
+- [Meson](https://mesonbuild.com)
 - [mise](https://mise.jdx.dev)
 - [ninja](https://ninja-build.org)
 - [npm](https://www.npmjs.com/)

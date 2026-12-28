@@ -272,6 +272,13 @@
     "url": "https://magefile.org/"
   },
   {
+    "name": "Meson",
+    "build-files": [
+      "meson.build"
+    ],
+    "url": "https://mesonbuild.com"
+  },
+  {
     "name": "mise",
     "build-files": [
       "mise.toml",
