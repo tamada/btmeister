@@ -6,6 +6,25 @@ use btmeister::{BuildTools, MeisterError, Result};
 
 pub(super) struct Formatter {}
 
+/// Escapes the string for the contents of elements and the values of attributes.
+fn escape(s: &str) -> String {
+    let mut result = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => result.push_str("&amp;"),
+            '<' => result.push_str("&lt;"),
+            '>' => result.push_str("&gt;"),
+            '"' => result.push_str("&quot;"),
+            // Parsers normalize these characters, unless they are written as references.
+            '\t' | '\n' | '\r' => result.push_str(&format!("&#{};", c as u32)),
+            // XML 1.0 cannot have these characters, even as references.
+            '\0'..='\x1f' | '\u{fffe}' | '\u{ffff}' => result.push('\u{fffd}'),
+            _ => result.push(c),
+        }
+    }
+    result
+}
+
 impl FormatterTrait for Formatter {
     #[cfg(test)]
     fn name(&self) -> &'static str {
@@ -13,7 +32,7 @@ impl FormatterTrait for Formatter {
     }
 
     fn header_defs(&self) -> Option<String> {
-        Some("<? xml version=\"1.0\" ?>\n<build-tool-defs>\n".to_string())
+        Some("<?xml version=\"1.0\" ?>\n<build-tool-defs>\n".to_string())
     }
 
     fn footer_defs(&self) -> Option<String> {
@@ -24,7 +43,7 @@ impl FormatterTrait for Formatter {
         let files = &def
             .build_files
             .iter()
-            .map(|s| format!("            <build-file>{s}</build-file>\n"))
+            .map(|s| format!("            <build-file>{}</build-file>\n", escape(s)))
             .collect::<Vec<String>>()
             .concat();
         let result = format!(
@@ -34,7 +53,9 @@ impl FormatterTrait for Formatter {
 {}        </build-files>
         <url>{}</url>
     </build-tool-def>"#,
-            def.name, files, def.url
+            escape(&def.name),
+            files,
+            escape(&def.url)
         );
         Ok(result)
     }
@@ -45,7 +66,7 @@ impl FormatterTrait for Formatter {
             r#"    <project>
         <base-path>{}</base-path>
         <build-files>"#,
-            tools.base.display()
+            escape(&tools.base.display().to_string())
         );
         for bt in &tools.tools {
             let path_name = if let Ok(p) = bt.path.strip_prefix(tools.base.clone()) {
@@ -56,7 +77,8 @@ impl FormatterTrait for Formatter {
             let _ = writeln!(
                 result,
                 r#"            <build-file tool-name="{}">{}</build-file>"#,
-                bt.def.name, path_name
+                escape(&bt.def.name),
+                escape(&path_name.to_string())
             );
         }
         let _ = writeln!(result, "        </build-files>\n    </project>");
@@ -64,7 +86,7 @@ impl FormatterTrait for Formatter {
     }
 
     fn header_files(&self) -> Option<String> {
-        Some("<? xml version=\"1.0\" ?>\n<build-tools>".to_string())
+        Some("<?xml version=\"1.0\" ?>\n<build-tools>".to_string())
     }
 
     fn footer_files(&self) -> Option<String> {
@@ -101,7 +123,7 @@ mod tests {
     fn test_header_and_footer() {
         let formatter = Formatter {};
         assert_eq!(
-            Some("<? xml version=\"1.0\" ?>\n<build-tool-defs>\n".to_string()),
+            Some("<?xml version=\"1.0\" ?>\n<build-tool-defs>\n".to_string()),
             formatter.header_defs()
         );
         assert_eq!(
@@ -136,7 +158,7 @@ mod tests {
     fn test_header_and_footer2() {
         let formatter = Formatter {};
         assert_eq!(
-            Some("<? xml version=\"1.0\" ?>\n<build-tools>".to_string()),
+            Some("<?xml version=\"1.0\" ?>\n<build-tools>".to_string()),
             formatter.header_files()
         );
         assert_eq!(Some("</build-tools>".to_string()), formatter.footer_files());

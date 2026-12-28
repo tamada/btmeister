@@ -6,6 +6,11 @@ use btmeister::{BuildTools, MeisterError, Result};
 
 pub(super) struct Formatter {}
 
+/// Returns the string literal of JSON.
+fn quote(s: &str) -> String {
+    serde_json::Value::from(s).to_string()
+}
+
 impl FormatterTrait for crate::fmt::json::Formatter {
     #[cfg(test)]
     fn name(&self) -> &'static str {
@@ -24,13 +29,14 @@ impl FormatterTrait for crate::fmt::json::Formatter {
         let files = &def
             .build_files
             .iter()
-            .map(|s| format!("\"{s}\""))
+            .map(|s| quote(s))
             .collect::<Vec<String>>()
             .join(",");
         let separator = if first { "" } else { "," };
         let result = format!(
-            r#"{separator}{{"name":"{}","build-files":[{files}],"url":"{}"}}"#,
-            def.name, def.url
+            r#"{separator}{{"name":{},"build-files":[{files}],"url":{}}}"#,
+            quote(&def.name),
+            quote(&def.url)
         );
         Ok(result)
     }
@@ -40,9 +46,9 @@ impl FormatterTrait for crate::fmt::json::Formatter {
         let comma = if first { "" } else { "," };
         let _ = writeln!(
             result,
-            r#"{}{{"base":"{}","build-tools":["#,
+            r#"{}{{"base":{},"build-tools":["#,
             comma,
-            tools.base.display()
+            quote(&tools.base.display().to_string())
         );
         for (uindex, bt) in tools.tools.iter().enumerate() {
             let path = if let Ok(p) = bt.path.strip_prefix(tools.base.clone()) {
@@ -53,9 +59,9 @@ impl FormatterTrait for crate::fmt::json::Formatter {
             let separator = if uindex == 0 { "" } else { "," };
             let _ = writeln!(
                 result,
-                r#"{separator}{{"path":"{}","tool-name":"{}"}}"#,
-                path.display(),
-                bt.def.name
+                r#"{separator}{{"path":{},"tool-name":{}}}"#,
+                quote(&path.display().to_string()),
+                quote(&bt.def.name)
             );
         }
         let _ = writeln!(result, "]}}");

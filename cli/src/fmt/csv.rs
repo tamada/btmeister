@@ -5,18 +5,27 @@ use std::io::Write;
 
 pub(super) struct Formatter {}
 
+/// Quotes the field if it has special characters (RFC 4180).
+fn quote(field: &str) -> String {
+    if field.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", field.replace('"', "\"\""))
+    } else {
+        field.to_string()
+    }
+}
+
 impl FormatterTrait for Formatter {
     #[cfg(test)]
     fn name(&self) -> &'static str {
         "csv"
     }
     fn format_def(&self, def: &defs::BuildToolDef, _: bool) -> Result<String> {
-        let name = &def.name;
-        let url = &def.url;
+        let name = quote(&def.name);
+        let url = quote(&def.url);
         let result = def
             .build_files
             .iter()
-            .map(|s| format!("{name},{s},{url}"))
+            .map(|s| format!("{name},{},{url}", quote(s)))
             .collect::<Vec<String>>()
             .join("\n");
         Ok(result)
@@ -32,13 +41,11 @@ impl FormatterTrait for Formatter {
 
     fn format_files(&self, tools: &BuildTools, _: bool) -> Result<String> {
         let mut result = Vec::<u8>::new();
-        let b = tools.base.display();
+        let b = quote(&tools.base.display().to_string());
         for bt in &tools.tools {
-            let _ = if let Ok(p) = bt.path.strip_prefix(tools.base.clone()) {
-                writeln!(result, "{},{},{}", b, p.display(), bt.def.name)
-            } else {
-                writeln!(result, "{},{},{}", b, bt.path.display(), bt.def.name)
-            };
+            let path = bt.path.strip_prefix(&tools.base).unwrap_or(&bt.path);
+            let path = quote(&path.display().to_string());
+            let _ = writeln!(result, "{b},{path},{}", quote(&bt.def.name));
         }
         String::from_utf8(result).map_err(|e| MeisterError::Fatal(format!("{e}")))
     }
