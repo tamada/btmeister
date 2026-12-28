@@ -61,7 +61,10 @@ fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<(Vec<BuildTools>, Vec
     let mut result = vec![];
     for project in opts.projects()? {
         match meister.find(project) {
-            Ok(r) => result.push(r),
+            Ok(r) => {
+                errs.extend(r.warnings.iter().cloned().map(MeisterError::Warning));
+                result.push(r);
+            }
             Err(e) => errs.push(e),
         }
     }

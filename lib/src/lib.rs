@@ -158,6 +158,9 @@ pub struct BuildTools {
     pub base: PathBuf,
     /// The detected files of build tools.
     pub tools: Vec<BuildTool>,
+    /// The messages about the parts of the project that could not be searched.
+    /// If this is not empty, some build files may be missing in `tools`.
+    pub warnings: Vec<String>,
 }
 
 /// BuildTool represents a detected file for build tool.
@@ -277,6 +280,8 @@ impl Meister {
     }
 
     /// find detects the build tools in the specified directory.
+    /// If a part of the directory is not readable, the result has the build tools in the other parts,
+    /// and the messages in [BuildTools::warnings].
     pub fn find(&self, base: PathBuf) -> Result<BuildTools> {
         if base.is_file() {
             if is_supported_archive_format(&base) {
@@ -328,7 +333,11 @@ impl Meister {
                         def,
                     }));
                 }
-                Ok(BuildTools { base, tools })
+                Ok(BuildTools {
+                    base,
+                    tools,
+                    warnings: vec![],
+                })
             }
         }
     }
@@ -388,7 +397,7 @@ impl Meister {
 
     fn find_directory(&self, base: PathBuf) -> Result<BuildTools> {
         let mut result = vec![];
-        let mut errs = vec![];
+        let mut warnings = vec![];
         let walker = build_walker(base.clone(), &self.its);
         let project = Project::directory(&base);
         for entry in walker {
@@ -416,17 +425,18 @@ impl Meister {
                         }));
                     }
                 }
-                Err(e) => errs.push(MeisterError::Warning(format!("walking: {e}"))),
+                // The project itself is not readable.
+                Err(e) if e.depth() == Some(0) => {
+                    return Err(MeisterError::Warning(format!("walking: {e}")))
+                }
+                Err(e) => warnings.push(format!("walking: {e}")),
             }
         }
-        if errs.is_empty() {
-            Ok(BuildTools {
-                base,
-                tools: result,
-            })
-        } else {
-            Err(MeisterError::Array(errs))
-        }
+        Ok(BuildTools {
+            base,
+            tools: result,
+            warnings,
+        })
     }
 }
 
@@ -733,6 +743,40 @@ mod tests {
             found_paths(dir.0.clone())
         );
         assert_eq!(vec!["refs/heads/Makefile"], found_paths(dir.0.join(".git")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_unreadable_directory() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("unreadable");
+        dir.write("Makefile");
+        dir.write("secret/Rakefile");
+        dir.write("sub/Cargo.toml");
+        let chmod = |path: &Path, mode| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap()
+        };
+        let secret = dir.0.join("secret");
+        chmod(&secret, 0o000);
+        // The super user can read any directory.
+        let readable = std::fs::read_dir(&secret).is_ok();
+        let part = Meister::default().find(dir.0.clone());
+        let whole = Meister::default().find(secret.clone());
+        chmod(&secret, 0o755);
+        if readable {
+            return;
+        }
+
+        let part = part.unwrap();
+        let mut paths = part.tools.iter().map(|t| &t.path).collect::<Vec<_>>();
+        paths.sort();
+        assert_eq!(
+            vec![Path::new("Makefile"), Path::new("sub/Cargo.toml")],
+            paths
+        );
+        assert_eq!(1, part.warnings.len());
+        assert!(part.warnings[0].contains("secret"), "{:?}", part.warnings);
+        assert!(whole.is_err());
     }
 
     #[cfg(unix)]
