@@ -34,7 +34,7 @@ impl FormatterTrait for Formatter {
 {}        </build-files>
         <url>{}</url>
     </build-tool-def>"#,
-            &def.name, files, &def.url
+            def.name, files, def.url
         );
         Ok(result)
     }

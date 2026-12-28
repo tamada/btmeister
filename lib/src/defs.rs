@@ -251,10 +251,61 @@ pub fn construct(defs: Option<PathBuf>, append: Option<PathBuf>) -> Result<Build
 mod test {
     use super::*;
 
+    fn names(defs: &BuildToolDefs) -> Vec<&str> {
+        defs.iter().map(|d| d.name.as_str()).collect()
+    }
+
     #[test]
-    fn test_parse() {
+    fn test_default_defs_have_unique_names() {
         let defs = BuildToolDefs::default();
-        assert_eq!(57, defs.len())
+        assert!(!defs.is_empty());
+        let mut found = std::collections::HashSet::new();
+        for def in defs.iter() {
+            assert!(!def.name.trim().is_empty(), "empty name: {def:?}");
+            assert!(
+                found.insert(def.name.to_lowercase()),
+                "duplicated name: {}",
+                def.name
+            );
+        }
+    }
+
+    #[test]
+    fn test_default_defs_have_build_files() {
+        for def in BuildToolDefs::default().iter() {
+            assert!(!def.build_files.is_empty(), "no build files: {}", def.name);
+            let mut found = std::collections::HashSet::new();
+            for file in &def.build_files {
+                assert!(
+                    !file.is_empty() && file.trim() == file,
+                    "{}: invalid build file: {file:?}",
+                    def.name
+                );
+                assert!(
+                    found.insert(file),
+                    "{}: duplicated build file: {file}",
+                    def.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_default_defs_have_valid_urls() {
+        for def in BuildToolDefs::default().iter() {
+            let host = def
+                .url
+                .strip_prefix("https://")
+                .or_else(|| def.url.strip_prefix("http://"))
+                .and_then(|rest| rest.split('/').next())
+                .unwrap_or_default();
+            assert!(
+                host.contains('.') && !def.url.contains(char::is_whitespace),
+                "{}: invalid url: {:?}",
+                def.name,
+                def.url
+            );
+        }
     }
 
     #[test]
@@ -269,32 +320,23 @@ mod test {
 
     #[test]
     fn test_construct1() {
-        let r = construct(None, None);
-        assert!(r.is_ok());
-        if let Ok(result) = r {
-            assert_eq!(57, result.len());
-            assert!(!result.is_empty());
-        }
+        let result = construct(None, None).unwrap();
+        assert_eq!(names(&BuildToolDefs::default()), names(&result));
     }
 
     #[test]
     fn test_construct2() {
-        let r = construct(Some(PathBuf::from("../assets/buildtools.json")), None);
-        assert!(r.is_ok());
-        if let Ok(result) = r {
-            assert_eq!(57, result.len());
-            assert!(!result.is_empty());
-        }
+        let result = construct(Some(PathBuf::from("../testdata/append_def.json")), None).unwrap();
+        assert_eq!(vec!["Dummy", "Fake"], names(&result));
     }
 
     #[test]
     fn test_construct3() {
-        let r = construct(None, Some(PathBuf::from("../testdata/append_def.json")));
-        assert!(r.is_ok());
-        if let Ok(result) = r {
-            assert_eq!(59, result.len());
-            assert!(!result.is_empty());
-        }
+        let result = construct(None, Some(PathBuf::from("../testdata/append_def.json"))).unwrap();
+        let defaults = BuildToolDefs::default();
+        let mut expected = names(&defaults);
+        expected.extend(["Dummy", "Fake"]);
+        assert_eq!(expected, names(&result));
     }
 
     #[test]

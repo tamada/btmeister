@@ -32,7 +32,7 @@ impl FormatterTrait for Formatter {
   build-files:
 {}
   url: {}"#,
-            &def.name, files, &def.url
+            def.name, files, def.url
         ))
     }
     fn format_files(&self, tools: &BuildTools, _: bool) -> Result<String> {
