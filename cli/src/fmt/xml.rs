@@ -40,24 +40,42 @@ impl FormatterTrait for Formatter {
     }
 
     fn format_def(&self, def: &defs::BuildToolDef, _: bool) -> Result<String> {
-        let files = &def
-            .build_files
-            .iter()
-            .map(|s| format!("            <build-file>{}</build-file>\n", escape(s)))
-            .collect::<Vec<String>>()
-            .concat();
-        let result = format!(
+        let list = |items: &[String], tag: &str, indent: &str| {
+            items
+                .iter()
+                .map(|s| format!("{indent}<{tag}>{}</{tag}>\n", escape(s)))
+                .collect::<String>()
+        };
+        let indent = " ".repeat(12);
+        let mut result = format!(
             r#"    <build-tool-def>
         <name>{}</name>
         <build-files>
 {}        </build-files>
         <url>{}</url>
-    </build-tool-def>"#,
+"#,
             escape(&def.name),
-            files,
+            list(&def.build_files, "build-file", &indent),
             escape(&def.url)
         );
-        Ok(result)
+        if !def.markers.is_empty() {
+            result += &format!(
+                "        <markers>\n{}        </markers>\n",
+                list(&def.markers, "marker", &indent)
+            );
+        }
+        if !def.contents.is_empty() {
+            result += "        <contents>\n";
+            for (file, patterns) in &def.contents {
+                result += &format!(
+                    "{indent}<content file-name=\"{}\">\n{}{indent}</content>\n",
+                    escape(file),
+                    list(patterns, "pattern", &" ".repeat(16))
+                );
+            }
+            result += "        </contents>\n";
+        }
+        Ok(result + "    </build-tool-def>")
     }
     fn format_files(&self, tools: &BuildTools, _: bool) -> Result<String> {
         let mut result = Vec::<u8>::new();
