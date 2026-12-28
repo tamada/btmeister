@@ -2,7 +2,7 @@ use std::fs::File;
 use std::path::PathBuf;
 
 use crate::extractors::Extractor;
-use crate::Result;
+use crate::{MeisterError, Result};
 
 #[cfg(test)]
 use crate::extractors::Format;
@@ -12,15 +12,16 @@ pub(super) struct ZipExtractor {}
 impl Extractor for ZipExtractor {
     fn list_entries(&self, archive_file: PathBuf) -> Result<Vec<String>> {
         let zip_file = File::open(archive_file).unwrap();
-        let mut zip = zip::ZipArchive::new(zip_file).unwrap();
+        let zip = zip::ZipArchive::new(zip_file).unwrap();
 
-        let mut result = Vec::<String>::new();
-        for i in 0..zip.len() {
-            let file = zip.by_index(i).unwrap();
-            result.push(file.name().to_string());
-            // std::io::copy(&mut file, &mut std::io::stdout()).unwrap();
-        }
-        Ok(result)
+        // Read only the names, without opening the entries.
+        // Therefore, any compression method and encrypted entries are accepted.
+        zip.file_names()
+            .map(|name| match name {
+                Ok(name) => Ok(name.into_owned()),
+                Err(e) => Err(MeisterError::IO(e.into())),
+            })
+            .collect()
     }
 
     #[cfg(test)]
@@ -49,6 +50,15 @@ mod tests {
             }
             Err(_) => panic!("Error listing archive"),
         }
+    }
+
+    #[test]
+    fn test_list_encrypted_archive() {
+        let extractor = ZipExtractor {};
+        let entries = extractor
+            .list_entries(PathBuf::from("../testdata/encrypted.zip"))
+            .unwrap();
+        assert_eq!(vec!["hello/Cargo.toml"], entries);
     }
 
     #[test]
