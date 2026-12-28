@@ -117,7 +117,7 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "DevContainer"
-    `build-files` = new { ".devcontainer/devcontainer.json" }
+    `build-files` = new { ".devcontainer/devcontainer.json"; "**/.devcontainer/devcontainer.json" }
     url = "https://code.visualstudio.com/docs/remote/containers"
   }
   new {
@@ -366,7 +366,7 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "Visual Studio Code"
-    `build-files` = new { ".vscode/tasks.json" }
+    `build-files` = new { ".vscode/tasks.json"; "**/.vscode/tasks.json" }
     url = "https://code.visualstudio.com/docs/editor/tasks"
   }
   new {

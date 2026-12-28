@@ -134,7 +134,8 @@
   {
     "name": "DevContainer",
     "build-files": [
-      ".devcontainer/devcontainer.json"
+      ".devcontainer/devcontainer.json",
+      "**/.devcontainer/devcontainer.json"
     ],
     "url": "https://code.visualstudio.com/docs/remote/containers"
   },
@@ -419,7 +420,8 @@
   {
     "name": "Visual Studio Code",
     "build-files": [
-      ".vscode/tasks.json"
+      ".vscode/tasks.json",
+      "**/.vscode/tasks.json"
     ],
     "url": "https://code.visualstudio.com/docs/editor/tasks"
   },
