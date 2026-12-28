@@ -1,6 +1,6 @@
 use clap::{Parser, ValueEnum};
 use std::io::{self, BufRead};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use btmeister::{IgnoreType, LogLevel, MeisterError, Result};
 
@@ -151,30 +151,48 @@ pub enum Format {
     Yaml,
 }
 
-fn read_from_reader(r: Box<dyn BufRead>, parent: PathBuf) -> Result<Vec<String>> {
-    let result = r
-        .lines()
-        .map_while(|r| r.ok())
-        .map(|l| l.trim().to_string())
-        .filter(|l| !l.starts_with("#") && !l.is_empty())
-        .map(|name| parent.join(name).to_str().unwrap().to_string())
-        .collect::<Vec<String>>();
-    Ok(result)
+/// Reads the items, one per line, ignoring blank lines and comments starting with "#".
+/// `name` shows the source of the lines in the error message.
+fn read_items(r: impl BufRead, name: &str) -> Result<Vec<String>> {
+    let mut items = vec![];
+    for (index, line) in r.lines().enumerate() {
+        let line = line.map_err(|e| {
+            let message = format!("{name}: line {}: {e}", index + 1);
+            MeisterError::IO(io::Error::new(e.kind(), message))
+        })?;
+        let line = line.trim();
+        if !line.is_empty() && !line.starts_with('#') {
+            items.push(line.to_string());
+        }
+    }
+    Ok(items)
+}
+
+/// Reads the items from the file. See [read_items] for the format.
+pub(crate) fn read_items_from_file(filename: &str) -> Result<Vec<String>> {
+    match std::fs::File::open(filename) {
+        Ok(file) => read_items(io::BufReader::new(file), filename),
+        Err(e) => {
+            let message = format!("{filename}: {e}");
+            Err(MeisterError::IO(io::Error::new(e.kind(), message)))
+        }
+    }
+}
+
+fn join_items(parent: &Path, items: Vec<String>) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| parent.join(item).to_string_lossy().to_string())
+        .collect()
 }
 
 fn read_from_stdin() -> Result<Vec<String>> {
-    read_from_reader(Box::new(io::stdin().lock()), PathBuf::from("."))
+    read_items(io::stdin().lock(), "stdin").map(|items| join_items(Path::new("."), items))
 }
 
 fn read_from_file(filename: &str) -> Result<Vec<String>> {
-    let parent = match PathBuf::from(filename).parent() {
-        Some(p) => p.to_path_buf(),
-        None => PathBuf::from("."),
-    };
-    match std::fs::File::open(filename) {
-        Err(e) => Err(MeisterError::IO(e)),
-        Ok(file) => read_from_reader(Box::new(std::io::BufReader::new(file)), parent),
-    }
+    let parent = Path::new(filename).parent().unwrap_or(Path::new("."));
+    read_items_from_file(filename).map(|items| join_items(parent, items))
 }
 
 fn convert_and_push_item(item: &str, result: &mut Vec<PathBuf>, errs: &mut Vec<MeisterError>) {

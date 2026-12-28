@@ -149,6 +149,20 @@ impl BuildToolDefs {
         }
     }
 
+    /// Returns the names in the filter that no definitions have. They are probably mistakes.
+    pub fn unknown_names<'a>(&self, f: &'a Filter) -> Vec<&'a str> {
+        let (names, matches): (_, fn(&str, &BuildToolDef) -> bool) = match f {
+            Filter::Includes(names) | Filter::Excludes(names) => (names, is_name_of),
+            Filter::IncludeFiles(names) | Filter::ExcludeFiles(names) => (names, is_build_file_of),
+            Filter::None => return vec![],
+        };
+        names
+            .iter()
+            .map(String::as_str)
+            .filter(|name| !self.defs.iter().any(|def| matches(name, def)))
+            .collect()
+    }
+
     /// filter selects the build tool definitions by the given filter.
     /// The other definitions are kept only to tell which tool a file belongs to.
     pub fn filter(self, f: Filter) -> BuildToolDefs {
@@ -189,18 +203,8 @@ impl BuildToolDefs {
 
 /// Returns true if the filter selects the definition.
 fn selects(filter: &Filter, def: &BuildToolDef) -> bool {
-    let has_name = |names: &[String]| {
-        names
-            .iter()
-            .any(|name| name.to_lowercase() == def.name.to_lowercase())
-    };
-    let has_file = |names: &[String]| {
-        names.iter().any(|name| {
-            def.build_files
-                .iter()
-                .any(|file| file.to_lowercase() == name.to_lowercase())
-        })
-    };
+    let has_name = |names: &[String]| names.iter().any(|name| is_name_of(name, def));
+    let has_file = |names: &[String]| names.iter().any(|name| is_build_file_of(name, def));
     match filter {
         Filter::Includes(names) => has_name(names),
         Filter::Excludes(names) => !has_name(names),
@@ -208,6 +212,15 @@ fn selects(filter: &Filter, def: &BuildToolDef) -> bool {
         Filter::ExcludeFiles(names) => !has_file(names),
         Filter::None => true,
     }
+}
+
+fn is_name_of(name: &str, def: &BuildToolDef) -> bool {
+    name.to_lowercase() == def.name.to_lowercase()
+}
+
+fn is_build_file_of(name: &str, def: &BuildToolDef) -> bool {
+    let name = name.to_lowercase();
+    def.build_files.iter().any(|f| f.to_lowercase() == name)
 }
 
 impl BuildToolDef {
@@ -391,6 +404,26 @@ mod test {
         let defs = BuildToolDefs::default();
         let filtered = defs.filter(Filter::include_files(vec!["Makefile", "Fake"]));
         assert_eq!(1, filtered.len());
+    }
+
+    #[test]
+    fn test_unknown_names() {
+        let defs = BuildToolDefs::default();
+        let names = vec!["make", "Crago", "makefile", "Cargo.toml"];
+        for filter in [
+            Filter::includes(names.clone()),
+            Filter::excludes(names.clone()),
+        ] {
+            let unknown = defs.unknown_names(&filter);
+            assert_eq!(vec!["Crago", "makefile", "Cargo.toml"], unknown);
+        }
+        for filter in [
+            Filter::include_files(names.clone()),
+            Filter::exclude_files(names.clone()),
+        ] {
+            assert_eq!(vec!["make", "Crago"], defs.unknown_names(&filter));
+        }
+        assert!(defs.unknown_names(&Filter::None).is_empty());
     }
 
     #[test]
