@@ -1,60 +1,51 @@
-use std::fs::File;
-use std::io::{BufRead, BufReader};
-
 use btmeister::defs::{self, BuildToolDefs};
 use btmeister::{Filter, Result};
 
 use crate::cli;
 
 pub fn construct(opts: cli::DefOpts) -> Result<BuildToolDefs> {
-    let (d, a, f) = (opts.definition, opts.append_defs, opts.filter);
-    match defs::construct(d, a) {
-        Ok(r) => {
-            let filter = f.build_filter();
-            if filter == Filter::None {
-                Ok(r)
-            } else {
-                Ok(r.filter(filter))
-            }
+    let defs = defs::construct(opts.definition, opts.append_defs)?;
+    let filter = opts.filter.build_filter()?;
+    for name in defs.unknown_names(&filter) {
+        log::warn!("{name}: no definitions have this name, given to the filter option");
+    }
+    if let Filter::Includes(names) | Filter::IncludeFiles(names) = &filter {
+        if names.is_empty() {
+            log::warn!("no names are given to the filter option, so nothing is reported");
         }
-        Err(e) => Err(e),
+    }
+    if filter == Filter::None {
+        Ok(defs)
+    } else {
+        Ok(defs.filter(filter))
     }
 }
 
 impl cli::FilterOpts {
-    fn build_filter(self) -> Filter {
+    fn build_filter(self) -> Result<Filter> {
         match (
             self.includes,
             self.excludes,
             self.include_files,
             self.exclude_files,
         ) {
-            (Some(v), _, _, _) => Filter::Includes(parse_item(v)),
-            (_, Some(v), _, _) => Filter::Excludes(parse_item(v)),
-            (_, _, Some(v), _) => Filter::IncludeFiles(parse_item(v)),
-            (_, _, _, Some(v)) => Filter::ExcludeFiles(parse_item(v)),
-            (None, None, None, None) => Filter::None,
+            (Some(v), _, _, _) => parse_item(v).map(Filter::Includes),
+            (_, Some(v), _, _) => parse_item(v).map(Filter::Excludes),
+            (_, _, Some(v), _) => parse_item(v).map(Filter::IncludeFiles),
+            (_, _, _, Some(v)) => parse_item(v).map(Filter::ExcludeFiles),
+            (None, None, None, None) => Ok(Filter::None),
         }
     }
 }
 
-fn parse_item(item: String) -> Vec<String> {
+fn parse_item(item: String) -> Result<Vec<String>> {
     if let Some(filename) = item.strip_prefix('@') {
-        match File::open(filename) {
-            Ok(f) => read_file_content(f),
-            Err(_) => vec![],
-        }
+        cli::read_items_from_file(filename)
     } else {
-        item.split(',')
+        Ok(item
+            .split(',')
             .map(|s| s.trim().to_string())
-            .collect::<Vec<String>>()
+            .filter(|s| !s.is_empty())
+            .collect())
     }
-}
-
-fn read_file_content(f: File) -> Vec<String> {
-    BufReader::new(f)
-        .lines()
-        .map_while(|s| s.ok())
-        .map(|s| s.trim().to_string())
-        .collect::<Vec<_>>()
 }
