@@ -15,8 +15,8 @@ impl Extractor for ZipExtractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        let zip_file = File::open(archive_file).unwrap();
-        let mut zip = zip::ZipArchive::new(zip_file).unwrap();
+        let zip_file = File::open(archive_file).map_err(MeisterError::IO)?;
+        let mut zip = zip::ZipArchive::new(zip_file).map_err(|e| MeisterError::IO(e.into()))?;
 
         // Open only the wanted entries.
         // Therefore, the names are available with any compression method and encryption.

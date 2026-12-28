@@ -22,7 +22,7 @@ impl Extractor for TarExtractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        match open_tar_file(&archive_file, |f| f) {
+        match open_tar_file(&archive_file, Ok) {
             Ok(archive) => read_tar(archive, wanted),
             Err(e) => Err(e),
         }
@@ -40,7 +40,7 @@ impl Extractor for TarGzExtractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        match open_tar_file(&archive_file, flate2::read::GzDecoder::new) {
+        match open_tar_file(&archive_file, |f| Ok(flate2::read::GzDecoder::new(f))) {
             Ok(archive) => read_tar(archive, wanted),
             Err(e) => Err(e),
         }
@@ -58,7 +58,7 @@ impl Extractor for TarBz2Extractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        match open_tar_file(&archive_file, bzip2::read::BzDecoder::new) {
+        match open_tar_file(&archive_file, |f| Ok(bzip2::read::BzDecoder::new(f))) {
             Ok(archive) => read_tar(archive, wanted),
             Err(e) => Err(e),
         }
@@ -76,7 +76,7 @@ impl Extractor for TarXzExtractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        match open_tar_file(&archive_file, XzDecoder::new) {
+        match open_tar_file(&archive_file, |f| Ok(XzDecoder::new(f))) {
             Err(e) => Err(e),
             Ok(archive) => read_tar(archive, wanted),
         }
@@ -94,7 +94,7 @@ impl Extractor for TarZstdExtractor {
         archive_file: PathBuf,
         wanted: &dyn Fn(&str) -> bool,
     ) -> Result<Vec<Entry>> {
-        match open_tar_file(&archive_file, |f| zstd::Decoder::new(f).unwrap()) {
+        match open_tar_file(&archive_file, zstd::Decoder::new) {
             Err(e) => Err(e),
             Ok(archive) => read_tar(archive, wanted),
         }
@@ -108,14 +108,12 @@ impl Extractor for TarZstdExtractor {
 
 fn open_tar_file<F, R: Read>(file: &PathBuf, opener: F) -> Result<Archive<R>>
 where
-    F: FnOnce(File) -> R,
+    F: FnOnce(File) -> std::io::Result<R>,
 {
-    let file = match File::open(file) {
-        Ok(f) => f,
-        Err(e) => return Err(MeisterError::IO(e)),
-    };
-    let writer = opener(file);
-    Ok(Archive::new(writer))
+    File::open(file)
+        .and_then(opener)
+        .map(Archive::new)
+        .map_err(MeisterError::IO)
 }
 
 fn read_tar<R: Read>(
@@ -123,14 +121,15 @@ fn read_tar<R: Read>(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<Entry>> {
     let mut result = vec![];
-    for entry in archive.entries().unwrap() {
-        let entry = entry.unwrap();
+    for entry in archive.entries().map_err(MeisterError::IO)? {
+        let entry = entry.map_err(MeisterError::IO)?;
         let entry_type = entry.header().entry_type();
         // The archives made by "git archive", such as those of GitHub, have a global header.
         if entry_type.is_dir() || entry_type.is_pax_global_extensions() {
             continue;
         }
-        let name = entry.header().path().unwrap().to_string_lossy().to_string();
+        // The header has only a part of a long path, so use the path of the entry.
+        let name = String::from_utf8_lossy(&entry.path_bytes()).into_owned();
         let content = if wanted(&name) {
             Some(read_text(entry).map_err(MeisterError::IO)?)
         } else {
@@ -234,6 +233,21 @@ mod tests {
         let entries = read_tar(Archive::new(data.as_slice()), &|_| false).unwrap();
         let names = entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>();
         assert_eq!(vec!["p/Cargo.toml"], names);
+    }
+
+    #[test]
+    fn test_list_tar_with_long_path() {
+        let path = format!("{}/{}/Cargo.toml", "a".repeat(90), "b".repeat(90));
+        let mut builder = tar::Builder::new(vec![]);
+        let mut header = tar::Header::new_gnu();
+        header.set_size(0);
+        builder
+            .append_data(&mut header, &path, std::io::empty())
+            .unwrap();
+        let data = builder.into_inner().unwrap();
+        let entries = read_tar(Archive::new(data.as_slice()), &|_| false).unwrap();
+        let names = entries.iter().map(|e| &e.name).collect::<Vec<_>>();
+        assert_eq!(vec![&path], names);
     }
 
     #[test]
