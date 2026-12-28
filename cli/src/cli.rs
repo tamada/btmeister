@@ -126,14 +126,14 @@ pub(crate) struct DefOpts {
         short = 'D',
         long,
         value_name = "DEFS_JSON",
-        help = "Specify the definition of the build tools."
+        help = "Specify the definitions of the build tools, instead of all of the default ones."
     )]
     pub(crate) definition: Option<PathBuf>,
 
     #[arg(
         long,
         value_name = "DEFS_JSON",
-        help = "Specify the additional definitions of the build tools."
+        help = "Specify the additional definitions of the build tools. They override the definitions with the same names."
     )]
     pub(crate) append_defs: Option<PathBuf>,
 

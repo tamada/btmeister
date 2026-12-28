@@ -15,9 +15,9 @@ _btmeister() {
 
     local context curcontext="$curcontext" state line
     _arguments "${_arguments_options[@]}" : \
-'-D+[Specify the definition of the build tools.]:DEFS_JSON:_files' \
-'--definition=[Specify the definition of the build tools.]:DEFS_JSON:_files' \
-'--append-defs=[Specify the additional definitions of the build tools.]:DEFS_JSON:_files' \
+'-D+[Specify the definitions of the build tools, instead of all of the default ones.]:DEFS_JSON:_files' \
+'--definition=[Specify the definitions of the build tools, instead of all of the default ones.]:DEFS_JSON:_files' \
+'--append-defs=[Specify the additional definitions of the build tools. They override the definitions with the same names.]:DEFS_JSON:_files' \
 '(-E --excludes --include-files --exclude-files)-I+[comma separated tool names to include. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
 '(-E --excludes --include-files --exclude-files)--includes=[comma separated tool names to include. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
 '(-I --includes --include-files --exclude-files)-E+[comma separated tool names to exclude. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \

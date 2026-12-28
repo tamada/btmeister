@@ -17,8 +17,8 @@ Arguments:
                  Supported archive files: tar, tar.bz2, tar.gz, tar.xz, tar.zstd, and zip.
 
 Options:
-  -D, --definition <DEFS_JSON>     Specify the definition of the build tools.
-      --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools.
+  -D, --definition <DEFS_JSON>     Specify the definitions of the build tools, instead of all of the default ones.
+      --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools. They override the definitions with the same names.
   -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
                                    [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
   -s, --skip-traverse <SKIP_DIRs>  Specify the names or the relative paths of the directories to skip.
@@ -32,6 +32,34 @@ Options:
 ```
 
 The default build tool definitions are available on the [GitHub repository](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json) ([JSON schema](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json.schema)).
+
+### Custom definitions
+
+Two options accept a file of definitions in the same format.
+
+- `--definition` replaces all of the default definitions. Only the tools in the file are detected.
+- `--append-defs` adds the definitions in the file to the default ones, or to the ones of `--definition`.
+  If a definition with the same name exists, the one in the file replaces it entirely. The names are compared case-insensitively.
+
+For example, the following file changes the build files of Make, and adds a new tool.
+`Makefile` is not detected with this file, because the file names are not merged. List all of the names you need.
+
+```json
+[
+  {
+    "name": "Make",
+    "build-files": ["my.mk"],
+    "url": "https://www.gnu.org/software/make/"
+  },
+  {
+    "name": "MyTool",
+    "build-files": ["mytool.json"],
+    "url": "https://example.com/"
+  }
+]
+```
+
+`--append-defs my.json --list-defs` shows the definitions in use, and `--level info` shows which ones are overridden.
 
 ### Sample Output
 
