@@ -51,7 +51,7 @@ Options:
           Specify the ignore type. [default: default]
           [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
   -s, --skip-traverse <SKIP_DIRs>
-          Specify the skip directories.
+          Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.
   -L, --list-defs
           Print the build tools' definition list
   -f, --format <FORMAT>

@@ -36,8 +36,8 @@ ignore\:"ignore respecting \`.ignore\` file"
 git-ignore\:"ignore respecting \`.gitignore\` file"
 git-global\:"ignore respecting global git ignore file"
 git-exclude\:"ignore respecting \`.git/info/exclude\` file"))' \
-'*-s+[Specify the skip directories.]:SKIP_DIRs:_default' \
-'*--skip-traverse=[Specify the skip directories.]:SKIP_DIRs:_default' \
+'*-s+[Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.]:SKIP_DIRs:_default' \
+'*--skip-traverse=[Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.]:SKIP_DIRs:_default' \
 '-f+[Specify the output format]:FORMAT:(csv default json markdown xml yaml)' \
 '--format=[Specify the output format]:FORMAT:(csv default json markdown xml yaml)' \
 '-l+[Specify the log level.]:LEVEL:(error warn info debug trace)' \
