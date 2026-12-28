@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
 
       - name: Initialize Git
@@ -38,10 +38,8 @@ jobs:
           git -c "http.extraheader=$auth_header" -c protocol.version=2 submodule update --init --force --recursive --depth=1
           git worktree add docs/public gh-pages
           
-      - uses: actions-rs/toolchain@v1
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: stable
-          override: true
           components: llvm-tools-preview
 
       - name: Install cargo-llvm-cov
@@ -103,3 +101,12 @@ jobs:
           ls -l dist
           test "$(ls dist/*.tar.gz | wc -l)" -eq 5
           gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes "" dist/*.tar.gz
+
+  image:
+    needs: [setup, release]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yaml
+    with:
+      tag: ${{ needs.setup.outputs.tag }}
