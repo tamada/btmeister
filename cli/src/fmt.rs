@@ -79,6 +79,7 @@ pub fn fake_build_tools() -> btmeister::BuildTools {
                 ),
             },
         ],
+        warnings: vec![],
     }
 }
 
@@ -110,6 +111,7 @@ mod tests {
                 tool("Make", "base/a/Makefile"),
                 tool("Ant", "base/build.xml"),
             ],
+            warnings: vec![],
         };
         let map = convert_to_map(&tools);
         assert_eq!(vec!["Ant", "Cargo", "Make"], map.keys().collect::<Vec<_>>());
