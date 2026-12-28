@@ -2,11 +2,32 @@ mod tar;
 mod zip;
 
 use crate::{MeisterError, Result};
-use std::{ffi::OsStr, path::PathBuf};
+use std::{ffi::OsStr, io::Read, path::PathBuf};
+
+/// The maximum size to read from a file. The files to read are small text files.
+pub(crate) const MAX_CONTENT_SIZE: u64 = 1024 * 1024;
+
+/// An entry of an archive, except for directories.
+pub(crate) struct Entry {
+    pub(crate) name: String,
+    /// The content of the entry if it is requested and readable.
+    pub(crate) content: Option<String>,
+}
 
 trait Extractor {
-    /// Returns the paths of the entries in the archive, except for directories.
-    fn list_entries(&self, archive_file: PathBuf) -> Result<Vec<String>>;
+    /// Returns the entries in the archive, except for directories.
+    /// The contents are read only from the entries whose name satisfies `wanted`.
+    fn read_entries(
+        &self,
+        archive_file: PathBuf,
+        wanted: &dyn Fn(&str) -> bool,
+    ) -> Result<Vec<Entry>>;
+
+    #[cfg(test)]
+    fn list_entries(&self, archive_file: PathBuf) -> Result<Vec<String>> {
+        let entries = self.read_entries(archive_file, &|_| false)?;
+        Ok(entries.into_iter().map(|entry| entry.name).collect())
+    }
 
     #[cfg(test)]
     fn format(&self) -> Format;
@@ -22,14 +43,19 @@ pub enum Format {
     Zip,
 }
 
-pub fn list_entries(archive_file: PathBuf) -> Result<Vec<String>> {
-    match find_format(archive_file.clone()) {
-        Ok(format) => match build_extractor(format) {
-            Ok(extractor) => extractor.list_entries(archive_file),
-            Err(e) => Err(e),
-        },
-        Err(e) => Err(e),
-    }
+pub(crate) fn read_entries(
+    archive_file: PathBuf,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<Vec<Entry>> {
+    let format = find_format(archive_file.clone())?;
+    build_extractor(format)?.read_entries(archive_file, wanted)
+}
+
+/// Reads the text. Broken characters are replaced, and the rest over the limit is ignored.
+pub(crate) fn read_text<R: Read>(reader: R) -> std::io::Result<String> {
+    let mut buffer = vec![];
+    reader.take(MAX_CONTENT_SIZE).read_to_end(&mut buffer)?;
+    Ok(String::from_utf8_lossy(&buffer).into_owned())
 }
 
 fn build_extractor(format: Format) -> Result<Box<dyn Extractor>> {

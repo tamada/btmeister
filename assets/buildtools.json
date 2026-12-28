@@ -182,6 +182,19 @@
     "url": "https://earthly.dev/"
   },
   {
+    "name": "Flit",
+    "build-files": [
+      "pyproject.toml"
+    ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.flit[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']flit"
+      ]
+    },
+    "url": "https://flit.pypa.io/"
+  },
+  {
     "name": "GitHub Actions",
     "build-files": [
       ".github/workflows/*.yml",
@@ -234,6 +247,23 @@
       "gulpfile.js"
     ],
     "url": "https://gulpjs.com/"
+  },
+  {
+    "name": "Hatch",
+    "build-files": [
+      "hatch.toml",
+      "pyproject.toml"
+    ],
+    "markers": [
+      "hatch.toml"
+    ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.hatch[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']hatchling"
+      ]
+    },
+    "url": "https://hatch.pypa.io/"
   },
   {
     "name": "Jenkins",
@@ -352,6 +382,22 @@
     "url": "https://www.pantsbuild.org/"
   },
   {
+    "name": "PDM",
+    "build-files": [
+      "pyproject.toml"
+    ],
+    "markers": [
+      "pdm.lock"
+    ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.pdm[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']pdm"
+      ]
+    },
+    "url": "https://pdm-project.org/"
+  },
+  {
     "name": "please.build",
     "build-files": [
       ".plzconfig",
@@ -383,6 +429,15 @@
     "build-files": [
       "pyproject.toml"
     ],
+    "markers": [
+      "poetry.lock"
+    ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.poetry[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']poetry"
+      ]
+    },
     "url": "https://python-poetry.org/"
   },
   {
@@ -456,15 +511,34 @@
   {
     "name": "distutils/setuptools/distribution",
     "build-files": [
-      "setup.py"
+      "setup.py",
+      "pyproject.toml"
     ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.setuptools[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']setuptools",
+        "^\\s*requires\\s*=\\s*\\[\\s*[\"']setuptools\\b"
+      ]
+    },
     "url": "https://setuptools.pypa.io/en/latest/"
   },
   {
     "name": "uv",
     "build-files": [
-      "uv.toml"
+      "uv.toml",
+      "pyproject.toml"
     ],
+    "markers": [
+      "uv.toml",
+      "uv.lock"
+    ],
+    "contents": {
+      "pyproject.toml": [
+        "^\\s*\\[\\[?tool\\.uv[\\].]",
+        "^\\s*build-backend\\s*=\\s*[\"']uv_build"
+      ]
+    },
     "url": "https://docs.astral.sh/uv/"
   },
   {

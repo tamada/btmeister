@@ -23,9 +23,10 @@ rust-embed="8.5.0"
 # picked up, which breaks cross builds and adds runtime dependencies to the binaries.
 bzip2 = { version = "0.5.0", features = ["static"] }
 tar = "0.4.43"
-# Only the names of the entries are read, so the features for decompression are not needed.
-zip = { version = "9.0.5", default-features = false }
+# Only a few small text files are read, so only the most common compression method is supported.
+zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2"] }
 xz2 = { version = "0.1.7", features = ["static"] }
 zstd = "0.13.2"
 flate2 = "1.0.35"
 log = "0.4.25"
+regex = "1.11.1"

@@ -1,7 +1,7 @@
 use std::fs::File;
 use std::path::PathBuf;
 
-use crate::extractors::Extractor;
+use crate::extractors::{read_text, Entry, Extractor};
 use crate::{MeisterError, Result};
 
 #[cfg(test)]
@@ -10,20 +10,42 @@ use crate::extractors::Format;
 pub(super) struct ZipExtractor {}
 
 impl Extractor for ZipExtractor {
-    fn list_entries(&self, archive_file: PathBuf) -> Result<Vec<String>> {
+    fn read_entries(
+        &self,
+        archive_file: PathBuf,
+        wanted: &dyn Fn(&str) -> bool,
+    ) -> Result<Vec<Entry>> {
         let zip_file = File::open(archive_file).unwrap();
-        let zip = zip::ZipArchive::new(zip_file).unwrap();
+        let mut zip = zip::ZipArchive::new(zip_file).unwrap();
 
-        // Read only the names, without opening the entries.
-        // Therefore, any compression method and encrypted entries are accepted.
-        zip.file_names()
-            // The names of directories end with a slash.
-            .filter(|name| !matches!(name, Ok(name) if name.ends_with('/')))
+        // Open only the wanted entries.
+        // Therefore, the names are available with any compression method and encryption.
+        let names = zip
+            .file_names()
             .map(|name| match name {
                 Ok(name) => Ok(name.into_owned()),
                 Err(e) => Err(MeisterError::IO(e.into())),
             })
-            .collect()
+            .collect::<Result<Vec<String>>>()?;
+        let mut result = vec![];
+        for (index, name) in names.into_iter().enumerate() {
+            // The names of directories end with a slash.
+            if name.ends_with('/') {
+                continue;
+            }
+            let content = if wanted(&name) {
+                let text = zip
+                    .by_index(index)
+                    .map_err(std::io::Error::from)
+                    .and_then(read_text);
+                text.inspect_err(|e| log::warn!("{name}: cannot read the content: {e}"))
+                    .ok()
+            } else {
+                None
+            };
+            result.push(Entry { name, content });
+        }
+        Ok(result)
     }
 
     #[cfg(test)]

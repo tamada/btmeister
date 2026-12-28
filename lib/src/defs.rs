@@ -35,8 +35,25 @@
  *   }
  * ]
  * ```
+ *
+ * The optional item `contents` has regular expressions for the contents of build files.
+ * The file belongs to the tool only if one of them matches, or if a marker of the tool is found.
+ * `^` and `$` match at the beginning and the end of each line.
+ *
+ * ```json
+ * [
+ *   {
+ *     "name": "PDM",
+ *     "build-files": ["pyproject.toml"],
+ *     "markers": ["pdm.lock"],
+ *     "contents": { "pyproject.toml": ["^\\[tool\\.pdm[\\].]"] },
+ *     "url": "https://pdm-project.org/"
+ *   }
+ * ]
+ * ```
  */
 use core::panic;
+use std::collections::BTreeMap;
 use std::fs::OpenOptions;
 use std::io::BufReader;
 use std::path::PathBuf;
@@ -61,6 +78,10 @@ pub struct BuildToolDef {
     /// They are used only if several tools share the name of a build file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub markers: Vec<String>,
+    /// The regular expressions for the contents of the build files. The keys are the file names.
+    /// Such a file belongs to this tool only if one of the expressions matches a part of the file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub contents: BTreeMap<String, Vec<String>>,
 }
 
 /// BuildToolDefs represents a collection of build tool definitions.
@@ -197,12 +218,18 @@ impl BuildToolDef {
             build_files,
             url,
             markers: vec![],
+            contents: BTreeMap::new(),
         }
     }
 
     /// with_markers sets the marker files of this definition.
     pub fn with_markers(self, markers: Vec<String>) -> Self {
         BuildToolDef { markers, ..self }
+    }
+
+    /// with_contents sets the regular expressions for the contents of the build files.
+    pub fn with_contents(self, contents: BTreeMap<String, Vec<String>>) -> Self {
+        BuildToolDef { contents, ..self }
     }
 }
 

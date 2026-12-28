@@ -1,8 +1,9 @@
 //! The files around a build file, for finding the markers of the tools.
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use crate::extractors::{read_text, Entry};
 use crate::GIT_DIR;
 
 pub(crate) enum Project {
@@ -13,7 +14,8 @@ pub(crate) enum Project {
         /// The results of looking for the files. Many build files share the parent directories.
         cache: RefCell<HashMap<PathBuf, bool>>,
     },
-    Archive(HashSet<PathBuf>),
+    /// The files and their contents if they are read.
+    Archive(HashMap<PathBuf, Option<String>>),
 }
 
 impl Project {
@@ -25,10 +27,12 @@ impl Project {
         }
     }
 
-    pub(crate) fn archive(entries: &[&Path]) -> Self {
-        let files = entries
-            .iter()
-            .map(|entry| entry.strip_prefix(".").unwrap_or(entry).to_path_buf());
+    pub(crate) fn archive(entries: Vec<Entry>) -> Self {
+        let files = entries.into_iter().map(|entry| {
+            let path = Path::new(&entry.name);
+            let path = path.strip_prefix(".").unwrap_or(path).to_path_buf();
+            (path, entry.content)
+        });
         Project::Archive(files.collect())
     }
 
@@ -51,7 +55,21 @@ impl Project {
                 .borrow_mut()
                 .entry(path)
                 .or_insert_with_key(|path| path.is_file()),
-            Project::Archive(files) => files.contains(&path),
+            Project::Archive(files) => files.contains_key(&path),
+        }
+    }
+
+    /// Reads the file in the project. If it is not readable, the result is empty.
+    pub(crate) fn read(&self, file: &Path) -> String {
+        match self {
+            Project::Directory { base, .. } => {
+                let path = base.join(file);
+                std::fs::File::open(&path)
+                    .and_then(read_text)
+                    .inspect_err(|e| log::warn!("{}: {e}", path.display()))
+                    .unwrap_or_default()
+            }
+            Project::Archive(files) => files.get(file).cloned().flatten().unwrap_or_default(),
         }
     }
 }

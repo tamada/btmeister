@@ -4,6 +4,9 @@ class BuildToolDef {
   /// The files that show the use of the tool in the directory and its subdirectories.
   /// They are used only if several tools share the name of a build file.
   markers: Listing<String>?
+  /// The regular expressions for the contents of the build files. The keys are the file names.
+  /// Such a file belongs to the tool only if one of them matches, or if a marker of the tool is found.
+  contents: Mapping<String, Listing<String>>?
   url = string
 }
 
@@ -164,6 +167,19 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://earthly.dev/"
   }
   new {
+    name = "Flit"
+    `build-files` = new {
+      "pyproject.toml"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.flit[\].]"#
+        #"^\s*build-backend\s*=\s*["']flit"#
+      }
+    }
+    url = "https://flit.pypa.io/"
+  }
+  new {
     name = "GitHub Actions"
     `build-files` = new {
       ".github/workflows/*.yml"
@@ -207,6 +223,23 @@ buildtools = new Listing<BuildToolDef> {
     name = "Gulp"
     `build-files` = new {"gulpfile.babel.js" "gulpfile.js"}
     url = "https://gulpjs.com/"
+  }
+  new {
+    name = "Hatch"
+    `build-files` = new {
+      "hatch.toml"
+      "pyproject.toml"
+    }
+    markers = new {
+      "hatch.toml"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.hatch[\].]"#
+        #"^\s*build-backend\s*=\s*["']hatchling"#
+      }
+    }
+    url = "https://hatch.pypa.io/"
   }
   new {
     name = "Jenkins"
@@ -311,6 +344,22 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://www.pantsbuild.org/"
   }
   new {
+    name = "PDM"
+    `build-files` = new {
+      "pyproject.toml"
+    }
+    markers = new {
+      "pdm.lock"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.pdm[\].]"#
+        #"^\s*build-backend\s*=\s*["']pdm"#
+      }
+    }
+    url = "https://pdm-project.org/"
+  }
+  new {
     name = "please.build"
     `build-files` = new {
       ".plzconfig"
@@ -338,9 +387,18 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://pybuilder.io/"
   }
   new {
-    name = "Poetry"       // pyproject.toml is not just for poetry, I know. 
-    `build-files` = new { // However, I do not know the suitable tool name.
-      "pyproject.toml"    // https://peps.python.org/pep-0518/#specification
+    name = "Poetry"
+    `build-files` = new {
+      "pyproject.toml"
+    }
+    markers = new {
+      "poetry.lock"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.poetry[\].]"#
+        #"^\s*build-backend\s*=\s*["']poetry"#
+      }
     }
     url = "https://python-poetry.org/"
   }
@@ -415,6 +473,14 @@ buildtools = new Listing<BuildToolDef> {
     name = "distutils/setuptools/distribution"
     `build-files` = new {
       "setup.py"
+      "pyproject.toml"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.setuptools[\].]"#
+        #"^\s*build-backend\s*=\s*["']setuptools"#
+        #"^\s*requires\s*=\s*\[\s*["']setuptools\b"#
+      }
     }
     url = "https://setuptools.pypa.io/en/latest/"
   }
@@ -422,6 +488,17 @@ buildtools = new Listing<BuildToolDef> {
     name = "uv"
     `build-files` = new {
       "uv.toml"
+      "pyproject.toml"
+    }
+    markers = new {
+      "uv.toml"
+      "uv.lock"
+    }
+    contents = new {
+      ["pyproject.toml"] = new {
+        #"^\s*\[\[?tool\.uv[\].]"#
+        #"^\s*build-backend\s*=\s*["']uv_build"#
+      }
     }
     url = "https://docs.astral.sh/uv/"
   }
