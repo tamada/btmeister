@@ -19,6 +19,22 @@
  *   }
  * ]
  * ```
+ *
+ * If several definitions have the same build file, the optional item `markers` tells which tool the file belongs to.
+ * The tool of the nearest marker is chosen, from the directory of the build file up to the project directory.
+ * If the project is in a Git repository, the search continues up to its top directory.
+ * If no marker is found, the names of all candidates are joined with `|`.
+ *
+ * ```json
+ * [
+ *   {
+ *     "name": "Pants",
+ *     "build-files": ["pants.toml", "BUILD"],
+ *     "markers": ["pants.toml"],
+ *     "url": "https://www.pantsbuild.org/"
+ *   }
+ * ]
+ * ```
  */
 use core::panic;
 use std::fs::OpenOptions;
@@ -41,8 +57,10 @@ pub struct BuildToolDef {
     #[serde(rename = "build-files")]
     pub build_files: Vec<String>,
     pub url: String,
-    // #[serde(skip)]
-    // matchers: Vec<Box<dyn Matcher>>,
+    /// The names of the files that show the use of this tool in the directory and its subdirectories.
+    /// They are used only if several tools share the name of a build file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<String>,
 }
 
 /// BuildToolDefs represents a collection of build tool definitions.
@@ -51,6 +69,9 @@ pub struct BuildToolDef {
 pub struct BuildToolDefs {
     #[serde(flatten)]
     pub(crate) defs: Vec<BuildToolDef>,
+    /// The definitions dropped by the filters.
+    #[serde(skip)]
+    pub(crate) others: Vec<BuildToolDef>,
 }
 
 impl Default for BuildToolDefs {
@@ -89,6 +110,7 @@ impl BuildToolDefs {
     {
         BuildToolDefs {
             defs: defs.into_iter().map(Into::into).collect(),
+            others: vec![],
         }
     }
 
@@ -106,18 +128,14 @@ impl BuildToolDefs {
         }
     }
 
+    /// filter selects the build tool definitions by the given filter.
+    /// The other definitions are kept only to tell which tool a file belongs to.
     pub fn filter(self, f: Filter) -> BuildToolDefs {
-        match f {
-            Filter::Includes(items) => BuildToolDefs::new(includes(items, self.into_iter())),
-            Filter::Excludes(items) => BuildToolDefs::new(excludes(items, self.into_iter())),
-            Filter::IncludeFiles(items) => {
-                BuildToolDefs::new(include_files(items, self.into_iter()))
-            }
-            Filter::ExcludeFiles(items) => {
-                BuildToolDefs::new(exclude_files(items, self.into_iter()))
-            }
-            Filter::None => self,
-        }
+        let (defs, dropped): (Vec<_>, Vec<_>) =
+            self.defs.into_iter().partition(|def| selects(&f, def));
+        let mut others = self.others;
+        others.extend(dropped);
+        BuildToolDefs { defs, others }
     }
 
     /// len returns the number of the build tool definitions.
@@ -138,60 +156,37 @@ impl BuildToolDefs {
     /// extend appends the build tool definitions of the second object to the first object.
     pub fn extend(&mut self, second: BuildToolDefs) {
         self.defs.extend(second.defs);
+        self.others.extend(second.others);
     }
 
     /// append appends the build tool definitions of the second object to the first object.
     pub fn append(&mut self, other: &mut BuildToolDefs) {
         self.defs.append(&mut other.defs);
+        self.others.append(&mut other.others);
     }
 }
 
-fn includes(
-    item: Vec<String>,
-    i: impl Iterator<Item = BuildToolDef>,
-) -> impl Iterator<Item = BuildToolDef> {
-    i.filter(move |d| {
-        item.iter()
-            .any(|s| d.name.to_lowercase() == s.to_string().to_lowercase())
-    })
-}
-
-fn excludes(
-    item: Vec<String>,
-    i: impl Iterator<Item = BuildToolDef>,
-) -> impl Iterator<Item = BuildToolDef> {
-    i.filter(move |d| {
-        item.iter()
-            .all(|s| d.name.to_lowercase() != s.to_string().to_lowercase())
-    })
-}
-
-fn include_files(
-    item: Vec<String>,
-    i: impl Iterator<Item = BuildToolDef>,
-) -> impl Iterator<Item = BuildToolDef> {
-    i.filter(move |d| {
-        item.iter()
-            .map(|s| s.to_lowercase())
-            .any(|name| d.build_files.iter().any(|f| f.to_lowercase() == name))
-    })
-}
-
-fn exclude_files(
-    item: Vec<String>,
-    i: impl Iterator<Item = BuildToolDef>,
-) -> impl Iterator<Item = BuildToolDef> {
-    i.filter(move |d| {
-        for name in &item {
-            if d.build_files
+/// Returns true if the filter selects the definition.
+fn selects(filter: &Filter, def: &BuildToolDef) -> bool {
+    let has_name = |names: &[String]| {
+        names
+            .iter()
+            .any(|name| name.to_lowercase() == def.name.to_lowercase())
+    };
+    let has_file = |names: &[String]| {
+        names.iter().any(|name| {
+            def.build_files
                 .iter()
-                .any(|bf| bf.to_lowercase() == name.to_lowercase())
-            {
-                return false;
-            }
-        }
-        true
-    })
+                .any(|file| file.to_lowercase() == name.to_lowercase())
+        })
+    };
+    match filter {
+        Filter::Includes(names) => has_name(names),
+        Filter::Excludes(names) => !has_name(names),
+        Filter::IncludeFiles(names) => has_file(names),
+        Filter::ExcludeFiles(names) => !has_file(names),
+        Filter::None => true,
+    }
 }
 
 impl BuildToolDef {
@@ -201,7 +196,13 @@ impl BuildToolDef {
             name,
             build_files,
             url,
+            markers: vec![],
         }
+    }
+
+    /// with_markers sets the marker files of this definition.
+    pub fn with_markers(self, markers: Vec<String>) -> Self {
+        BuildToolDef { markers, ..self }
     }
 }
 

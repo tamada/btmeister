@@ -61,12 +61,22 @@
       "*.bzl",
       "*.bazel"
     ],
+    "markers": [
+      "MODULE.bazel",
+      "REPO.bazel",
+      "WORKSPACE.bazel",
+      "WORKSPACE"
+    ],
     "url": "https://bazel.build/"
   },
   {
     "name": "Blade",
     "build-files": [
+      "BLADE_ROOT",
       "BUILD"
+    ],
+    "markers": [
+      "BLADE_ROOT"
     ],
     "url": "https://github.com/chen3feng/blade-build"
   },
@@ -333,14 +343,22 @@
   {
     "name": "Pants",
     "build-files": [
+      "pants.toml",
       "BUILD"
+    ],
+    "markers": [
+      "pants.toml"
     ],
     "url": "https://www.pantsbuild.org/"
   },
   {
     "name": "please.build",
     "build-files": [
+      ".plzconfig",
       "BUILD"
+    ],
+    "markers": [
+      ".plzconfig"
     ],
     "url": "https://please.build/"
   },

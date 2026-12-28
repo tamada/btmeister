@@ -1,6 +1,9 @@
 class BuildToolDef {
   name = string
   `build-files`: Listing<String>
+  /// The files that show the use of the tool in the directory and its subdirectories.
+  /// They are used only if several tools share the name of a build file.
+  markers: Listing<String>?
   url = string
 }
 
@@ -63,12 +66,22 @@ buildtools = new Listing<BuildToolDef> {
       "*.bzl"
       "*.bazel"
     }
+    markers = new {
+      "MODULE.bazel"
+      "REPO.bazel"
+      "WORKSPACE.bazel"
+      "WORKSPACE"
+    }
     url = "https://bazel.build/"
   }
   new {
     name = "Blade"
     `build-files` = new {
+      "BLADE_ROOT"
       "BUILD"
+    }
+    markers = new {
+      "BLADE_ROOT"
     }
     url = "https://github.com/chen3feng/blade-build"
   }
@@ -289,13 +302,23 @@ buildtools = new Listing<BuildToolDef> {
   new {
     name = "Pants"
     `build-files` = new {
+      "pants.toml"
       "BUILD"
+    }
+    markers = new {
+      "pants.toml"
     }
     url = "https://www.pantsbuild.org/"
   }
   new {
     name = "please.build"
-    `build-files` = new {"BUILD"}
+    `build-files` = new {
+      ".plzconfig"
+      "BUILD"
+    }
+    markers = new {
+      ".plzconfig"
+    }
     url = "https://please.build/"
   }
   new {
