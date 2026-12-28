@@ -142,7 +142,8 @@
   {
     "name": "Docker",
     "build-files": [
-      "Dockerfile"
+      "Dockerfile",
+      "Containerfile"
     ],
     "url": "https://www.docker.com"
   },
@@ -203,7 +204,9 @@
     "name": "Gradle",
     "build-files": [
       "build.gradle",
-      "build.gradle.kts"
+      "build.gradle.kts",
+      "settings.gradle",
+      "settings.gradle.kts"
     ],
     "url": "https://gradle.org/"
   },
@@ -240,7 +243,9 @@
   {
     "name": "just",
     "build-files": [
-      "Justfile"
+      "justfile",
+      "Justfile",
+      ".justfile"
     ],
     "url": "https://github.com/casey/just"
   },
@@ -261,14 +266,17 @@
   {
     "name": "Make",
     "build-files": [
-      "Makefile"
+      "Makefile",
+      "makefile",
+      "GNUmakefile"
     ],
     "url": "https://www.gnu.org/software/make/"
   },
   {
     "name": "Mage",
     "build-files": [
-      "Magefile"
+      "magefile.go",
+      "magefiles/*.go"
     ],
     "url": "https://magefile.org/"
   },
@@ -283,7 +291,13 @@
     "name": "mise",
     "build-files": [
       "mise.toml",
-      "mise.local.toml"
+      "mise.local.toml",
+      ".mise.toml",
+      ".mise.local.toml",
+      "mise/config.toml",
+      ".mise/config.toml",
+      ".config/mise.toml",
+      ".config/mise/config.toml"
     ],
     "url": "https://mise.jdx.dev"
   },
@@ -293,6 +307,13 @@
       "build.ninja"
     ],
     "url": "https://ninja-build.org"
+  },
+  {
+    "name": "Nix",
+    "build-files": [
+      "flake.nix"
+    ],
+    "url": "https://nixos.org/"
   },
   {
     "name": "npm",
@@ -324,6 +345,15 @@
     "url": "https://please.build/"
   },
   {
+    "name": "pnpm",
+    "build-files": [
+      "pnpm-workspace.yaml",
+      ".pnpmfile.mjs",
+      ".pnpmfile.cjs"
+    ],
+    "url": "https://pnpm.io/"
+  },
+  {
     "name": "PyBuilder",
     "build-files": [
       "build.py"
@@ -348,7 +378,9 @@
     "name": "rollup.js",
     "build-files": [
       "rollup.config.js",
-      "rollup.config.mjs"
+      "rollup.config.mjs",
+      "rollup.config.cjs",
+      "rollup.config.ts"
     ],
     "url": "https://rollupjs.org"
   },
@@ -411,6 +443,13 @@
     "url": "https://setuptools.pypa.io/en/latest/"
   },
   {
+    "name": "uv",
+    "build-files": [
+      "uv.toml"
+    ],
+    "url": "https://docs.astral.sh/uv/"
+  },
+  {
     "name": "vagrant",
     "build-files": [
       "Vagrantfile"
@@ -428,8 +467,20 @@
   {
     "name": "Webpack",
     "build-files": [
-      "webpack.config.js"
+      "webpack.config.js",
+      "webpack.config.mjs",
+      "webpack.config.cjs",
+      "webpack.config.ts",
+      "webpack.config.mts",
+      "webpack.config.cts"
     ],
     "url": "https://webpack.js.org/"
+  },
+  {
+    "name": "Yarn",
+    "build-files": [
+      ".yarnrc.yml"
+    ],
+    "url": "https://yarnpkg.com/"
   }
 ]

@@ -122,7 +122,10 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "Docker"
-    `build-files` = new { "Dockerfile" }
+    `build-files` = new {
+      "Dockerfile"
+      "Containerfile"
+    }
     url = "https://www.docker.com"
   }
   new {
@@ -177,6 +180,8 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "build.gradle"
       "build.gradle.kts"
+      "settings.gradle"
+      "settings.gradle.kts"
     }
     url = "https://gradle.org/"
   }
@@ -202,7 +207,11 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "just"
-    `build-files` = new { "Justfile" }
+    `build-files` = new {
+      "justfile"
+      "Justfile"
+      ".justfile"
+    }
     url = "https://github.com/casey/just"
   }
   new {
@@ -221,13 +230,16 @@ buildtools = new Listing<BuildToolDef> {
     name = "Make"
     `build-files` = new {
       "Makefile"
+      "makefile"
+      "GNUmakefile"
     }
     url = "https://www.gnu.org/software/make/"
   }
   new {
     name = "Mage"
     `build-files` = new {
-      "Magefile"
+      "magefile.go"
+      "magefiles/*.go"
     }
     url = "https://magefile.org/"
   }
@@ -241,6 +253,12 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "mise.toml"
       "mise.local.toml"
+      ".mise.toml"
+      ".mise.local.toml"
+      "mise/config.toml"
+      ".mise/config.toml"
+      ".config/mise.toml"
+      ".config/mise/config.toml"
     }
     url = "https://mise.jdx.dev"
   }
@@ -248,6 +266,13 @@ buildtools = new Listing<BuildToolDef> {
     name = "ninja"
     `build-files` = new { "build.ninja" }
     url = "https://ninja-build.org"
+  }
+  new {
+    name = "Nix"
+    `build-files` = new {
+      "flake.nix"
+    }
+    url = "https://nixos.org/"
   }
   new {
     name = "npm"
@@ -272,6 +297,15 @@ buildtools = new Listing<BuildToolDef> {
     name = "please.build"
     `build-files` = new {"BUILD"}
     url = "https://please.build/"
+  }
+  new {
+    name = "pnpm"
+    `build-files` = new {
+      "pnpm-workspace.yaml"
+      ".pnpmfile.mjs"
+      ".pnpmfile.cjs"
+    }
+    url = "https://pnpm.io/"
   }
   new {
     name = "PyBuilder"
@@ -299,6 +333,8 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "rollup.config.js"
       "rollup.config.mjs"
+      "rollup.config.cjs"
+      "rollup.config.ts"
     }
     url = "https://rollupjs.org"
   }
@@ -360,6 +396,13 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://setuptools.pypa.io/en/latest/"
   }
   new {
+    name = "uv"
+    `build-files` = new {
+      "uv.toml"
+    }
+    url = "https://docs.astral.sh/uv/"
+  }
+  new {
     name = "vagrant"
     `build-files` = new { "Vagrantfile" }
     url = "https://www.vagrantup.com"
@@ -371,8 +414,22 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "Webpack"
-    `build-files` = new {"webpack.config.js"}
+    `build-files` = new {
+      "webpack.config.js"
+      "webpack.config.mjs"
+      "webpack.config.cjs"
+      "webpack.config.ts"
+      "webpack.config.mts"
+      "webpack.config.cts"
+    }
     url = "https://webpack.js.org/"
+  }
+  new {
+    name = "Yarn"
+    `build-files` = new {
+      ".yarnrc.yml"
+    }
+    url = "https://yarnpkg.com/"
   }
 }
 

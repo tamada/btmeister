@@ -566,15 +566,15 @@ mod tests {
     #[test]
     fn test_build_walker() {
         let meister = Meister::default();
-        let r = meister.find(PathBuf::from("../testdata/fibonacci"));
-        assert!(r.is_ok());
-        if let Ok(r) = r {
-            assert_eq!(1, r.tools.len());
-            assert_eq!("Gradle", r.tools[0].def.name);
-            if let Ok(p) = r.path_of(0) {
-                assert_eq!("build.gradle".to_string(), p);
-            }
-        }
+        let r = meister
+            .find(PathBuf::from("../testdata/fibonacci"))
+            .unwrap();
+        assert!(r.tools.iter().all(|t| t.def.name == "Gradle"));
+        let mut paths = (0..r.tools.len())
+            .map(|i| r.path_of(i).unwrap())
+            .collect::<Vec<_>>();
+        paths.sort();
+        assert_eq!(vec!["build.gradle", "settings.gradle"], paths);
     }
 
     #[test]
@@ -703,6 +703,37 @@ mod tests {
         assert_eq!(None, root(&["p/a", "q/b"]));
         assert_eq!(None, root(&["p/a", "b"]));
         assert_eq!(None, root(&[]));
+    }
+
+    #[test]
+    fn test_default_file_names() {
+        let meister = Meister::default();
+        for (path, expected) in [
+            ("makefile", Some("Make")),
+            ("GNUmakefile", Some("Make")),
+            ("justfile", Some("just")),
+            (".justfile", Some("just")),
+            ("magefile.go", Some("Mage")),
+            ("magefiles/build.go", Some("Mage")),
+            ("Magefile", None),
+            (".mise.toml", Some("mise")),
+            (".config/mise/config.toml", Some("mise")),
+            ("settings.gradle.kts", Some("Gradle")),
+            ("Containerfile", Some("Docker")),
+            ("webpack.config.ts", Some("Webpack")),
+            ("rollup.config.ts", Some("rollup.js")),
+            ("pnpm-workspace.yaml", Some("pnpm")),
+            (".yarnrc.yml", Some("Yarn")),
+            ("uv.toml", Some("uv")),
+            ("flake.nix", Some("Nix")),
+            // Lock files are not build files.
+            ("pnpm-lock.yaml", None),
+            ("yarn.lock", None),
+            ("uv.lock", None),
+        ] {
+            let found = find_build_tool(&meister, Path::new(path)).map(|bt| bt.def.name);
+            assert_eq!(expected, found.as_deref(), "{path}");
+        }
     }
 
     #[test]
