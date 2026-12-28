@@ -5,7 +5,7 @@ RUN apk --no-cache add musl-dev
 WORKDIR /app
 
 COPY . /app
-RUN    cargo build --release \
+RUN    cargo build --locked --release \
     && strip target/release/btmeister-cli -o btmeister
 
 FROM gcr.io/distroless/static-debian12:nonroot

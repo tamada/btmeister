@@ -30,7 +30,7 @@ impl FormatterTrait for crate::fmt::json::Formatter {
         let separator = if first { "" } else { "," };
         let result = format!(
             r#"{separator}{{"name":"{}","build-files":[{files}],"url":"{}"}}"#,
-            &def.name, &def.url
+            def.name, def.url
         );
         Ok(result)
     }

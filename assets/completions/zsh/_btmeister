@@ -18,6 +18,12 @@ _btmeister() {
 '-D+[Specify the definition of the build tools.]:DEFS_JSON:_files' \
 '--definition=[Specify the definition of the build tools.]:DEFS_JSON:_files' \
 '--append-defs=[Specify the additional definitions of the build tools.]:DEFS_JSON:_files' \
+'(-E --excludes --include-files --exclude-files)-I+[comma separated tool names to include. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
+'(-E --excludes --include-files --exclude-files)--includes=[comma separated tool names to include. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
+'(-I --includes --include-files --exclude-files)-E+[comma separated tool names to exclude. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
+'(-I --includes --include-files --exclude-files)--excludes=[comma separated tool names to exclude. If start with '\''@'\'', reads from file.]:TOOL_NAME:_default' \
+'(-I --includes -E --excludes --exclude-files)--include-files=[comma separated build file names to include. If start with '\''@'\'', reads from file.]:BUILD_FILE_NAME:_default' \
+'(-I --includes -E --excludes --include-files)--exclude-files=[comma separated build file names to exclude. If start with '\''@'\'', reads from file.]:BUILD_FILE_NAME:_default' \
 '*-i+[Specify the ignore type.]:IGNORE_TYPE:((default\:"\[IgnoreType\:\:Ignore\], \[IgnoreType\:\:GitIgnore\], \[IgnoreType\:\:GitGlobal\], and \[IgnoreType\:\:GitExclude\]. All of the ignore types are enabled"
 hidden\:"ignore hidden file"
 ignore\:"ignore respecting \`.ignore\` file"
@@ -30,8 +36,8 @@ ignore\:"ignore respecting \`.ignore\` file"
 git-ignore\:"ignore respecting \`.gitignore\` file"
 git-global\:"ignore respecting global git ignore file"
 git-exclude\:"ignore respecting \`.git/info/exclude\` file"))' \
-'*-e+[Specify the filters of excluding files or directories.]:EXCLUDEs:_default' \
-'*--excludes=[Specify the filters of excluding files or directories.]:EXCLUDEs:_default' \
+'*-s+[Specify the skip directories.]:SKIP_DIRs:_default' \
+'*--skip-traverse=[Specify the skip directories.]:SKIP_DIRs:_default' \
 '-f+[Specify the output format]:FORMAT:(csv default json markdown xml yaml)' \
 '--format=[Specify the output format]:FORMAT:(csv default json markdown xml yaml)' \
 '-l+[Specify the log level.]:LEVEL:(error warn info debug trace)' \

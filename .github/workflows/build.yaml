@@ -5,6 +5,52 @@ on:
       - "**"
 
 jobs:
+  # Check the files without changing them. "just formats" and "just generate" fix the differences.
+  check:
+    runs-on: ubuntu-latest
+    env:
+      PKL_VERSION: 0.33.2
+      PKL_SHA256: bbed52ae778a1b403a919e68587862149bdd4b6b6bbb869df4c92aa30bfb2dce
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install just
+        uses: taiki-e/install-action@just
+
+      - name: Install pkl
+        run: |
+          curl -fsSL -o pkl "https://github.com/apple/pkl/releases/download/$PKL_VERSION/pkl-linux-amd64"
+          echo "$PKL_SHA256  pkl" | sha256sum --check
+          sudo install pkl /usr/local/bin/pkl
+          rm pkl
+
+      - name: Check that Cargo.lock matches Cargo.toml
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: Check the format
+        if: always()
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        if: always()
+        run: just clippy
+
+      - name: Check the generated files
+        if: always()
+        run: |
+          just generate
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git status --short
+            git diff
+            echo '::error::The generated files are out of date. Run "just generate", and commit the result.'
+            exit 1
+          fi
+
   build:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -24,15 +70,15 @@ jobs:
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
 
-      - name: Build and calculate coverages
+      - name: Build and test
         run: |
-          cargo install cargo-make
-          cargo make
+          cargo build --locked --all-features
+          cargo test --locked --all-features
 
       - name: Generate the coverage report as lcov format.
         if: matrix.os == 'ubuntu-latest'
         run:
-          cargo llvm-cov --lcov --output-path coverage.lcov
+          cargo llvm-cov --locked --lcov --output-path coverage.lcov
 
       - name: Send Coverage to Coveralls
         uses: coverallsapp/github-action@master

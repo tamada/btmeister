@@ -57,15 +57,10 @@ fn find_bt(defs: BuildToolDefs, opts: InputOpts) -> Result<Vec<BuildTools>> {
     let meister = Meister::new(defs, opts.ignore_types.clone())?;
     let mut errs = vec![];
     let mut result = vec![];
-    match opts.projects() {
-        Err(e) => return Err(e),
-        Ok(projects) => {
-            for project in projects {
-                match meister.find(project) {
-                    Ok(r) => result.push(r),
-                    Err(e) => errs.push(e),
-                }
-            }
+    for project in opts.projects()? {
+        match meister.find(project) {
+            Ok(r) => result.push(r),
+            Err(e) => errs.push(e),
         }
     }
     if errs.is_empty() {
@@ -99,8 +94,18 @@ mod gencomp {
         }
     }
 
+    /// Build the command without the hidden options.
+    /// They exist only in debug builds, so the completions must not suggest them.
+    fn command_for_completions() -> Command {
+        let app = Options::command();
+        let args = app.get_arguments().filter(|a| !a.is_hide_set()).cloned();
+        Command::new("btmeister")
+            .version(env!("CARGO_PKG_VERSION"))
+            .args(args)
+    }
+
     pub(crate) fn generate_completions(outdir: PathBuf) -> Result<()> {
-        let mut app = Options::command();
+        let mut app = command_for_completions();
         app.set_bin_name("btmeister");
         let mut errs = vec![];
         let shells = vec![
@@ -302,6 +307,11 @@ mod tests {
         assert!(PathBuf::from("testgencomp/fish/btmeister").exists());
         assert!(PathBuf::from("testgencomp/powershell/btmeister").exists());
         assert!(PathBuf::from("testgencomp/zsh/_btmeister").exists());
+
+        let zsh = std::fs::read_to_string("testgencomp/zsh/_btmeister").unwrap();
+        assert!(zsh.contains("--include-files"));
+        assert!(!zsh.contains("completion-out-dir"));
+        assert!(!zsh.contains("generate-completion-files"));
 
         std::fs::remove_dir_all("testgencomp").unwrap();
     }
