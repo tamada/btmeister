@@ -115,3 +115,10 @@ jobs:
     secrets:
       QUAY_ACCOUNT: ${{ secrets.QUAY_ACCOUNT }}
       QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
+
+  notify:
+    needs: release
+    uses: ./.github/workflows/notify-publish.yaml
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
