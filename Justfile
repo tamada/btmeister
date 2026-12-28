@@ -29,9 +29,37 @@ completions:
 prepare_site_build:
     test -d docs/public || git worktree add -f docs/public gh-pages
 
-# Convert the ubild tool definition file (pkl) into the JSON file
+# Regenerate all files derived from assets/buildtools.pkl
+generate_defs: pkl2json defs2md
+
+# Convert the build tool definition file (pkl) into the JSON file
 pkl2json:
-    pkl eval -f json assets/buildtools.pkl > assets/buildtools.json
+    pkl eval -f json -o assets/buildtools.json assets/buildtools.pkl
+
+# Update the list of the supported build tools in the document
+defs2md: pkl2json
+    #!/usr/bin/env bash
+    set -euo pipefail
+    doc=docs/content/usage.md
+    for marker in begin end; do
+        if [ "$(grep -c "^\[//\]: # ($marker of the generated list" "$doc")" -ne 1 ]; then
+            echo "$doc: the $marker marker of the generated list must appear exactly once" >&2
+            exit 1
+        fi
+    done
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    jq -r '.[] | "- [\(.name)](\(.url))"' assets/buildtools.json > "$tmp/list"
+    awk -v list="$tmp/list" '
+        /^\[\/\/\]: # \(end of the generated list/ { skip = 0; print "" }
+        !skip { print }
+        /^\[\/\/\]: # \(begin of the generated list/ {
+            skip = 1
+            print ""
+            while ((getline line < list) > 0) print line
+        }
+    ' "$doc" > "$tmp/doc"
+    cat "$tmp/doc" > "$doc"
 
 # Generate the document site with Hugo
 site: prepare_site_build
