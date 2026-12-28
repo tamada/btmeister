@@ -6,6 +6,25 @@ use btmeister::{BuildTools, MeisterError, Result};
 
 pub(super) struct Formatter {}
 
+/// Returns the double-quoted string of YAML.
+/// All strings are quoted, since many plain strings have other meanings, such as `*.bzl` and `no`.
+fn quote(s: &str) -> String {
+    let mut result = String::with_capacity(s.len() + 2);
+    // The string literals of JSON are also valid in YAML, except for a few characters.
+    for c in serde_json::Value::from(s).to_string().chars() {
+        match c {
+            '\u{7f}'..='\u{9f}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{feff}'
+            | '\u{fffe}'
+            | '\u{ffff}' => result.push_str(&format!("\\u{:04x}", c as u32)),
+            _ => result.push(c),
+        }
+    }
+    result
+}
+
 impl FormatterTrait for Formatter {
     #[cfg(test)]
     fn name(&self) -> &'static str {
@@ -24,7 +43,7 @@ impl FormatterTrait for Formatter {
         let files = &def
             .build_files
             .iter()
-            .map(|s| format!("  - {s}"))
+            .map(|s| format!("  - {}", quote(s)))
             .collect::<Vec<String>>()
             .join("\n");
         Ok(format!(
@@ -32,7 +51,9 @@ impl FormatterTrait for Formatter {
   build-files:
 {}
   url: {}"#,
-            def.name, files, def.url
+            quote(&def.name),
+            files,
+            quote(&def.url)
         ))
     }
     fn format_files(&self, tools: &BuildTools, _: bool) -> Result<String> {
@@ -41,7 +62,7 @@ impl FormatterTrait for Formatter {
             result,
             r#"- project: {}
   build-files:"#,
-            tools.base.display()
+            quote(&tools.base.display().to_string())
         );
         for bt in &tools.tools {
             let path_name = if let Ok(p) = bt.path.strip_prefix(tools.base.clone()) {
@@ -53,7 +74,8 @@ impl FormatterTrait for Formatter {
                 result,
                 r#"  - tool-name: {}
     file-path: {}"#,
-                bt.def.name, path_name
+                quote(&bt.def.name),
+                quote(&path_name.to_string())
             );
         }
         String::from_utf8(result).map_err(|e| MeisterError::Fatal(format!("{e}")))
@@ -81,10 +103,10 @@ mod tests {
         assert!(result.is_ok());
         if let Ok(r) = result {
             assert_eq!(
-                r#"- name: Fake
+                r#"- name: "Fake"
   build-files:
-  - Fakefile
-  url: https://example.com"#
+  - "Fakefile"
+  url: "https://example.com""#
                     .to_string(),
                 r
             );
@@ -101,12 +123,12 @@ mod tests {
         assert!(result.is_ok());
         if let Ok(r) = result {
             assert_eq!(
-                r#"- project: fake/base/dir
+                r#"- project: "fake/base/dir"
   build-files:
-  - tool-name: Fake
-    file-path: Fakefile
-  - tool-name: Make
-    file-path: Makefile
+  - tool-name: "Fake"
+    file-path: "Fakefile"
+  - tool-name: "Make"
+    file-path: "Makefile"
 "#
                 .to_string(),
                 r

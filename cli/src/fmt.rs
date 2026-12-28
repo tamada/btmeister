@@ -117,4 +117,142 @@ mod tests {
         assert_eq!(vec!["Ant", "Cargo", "Make"], map.keys().collect::<Vec<_>>());
         assert_eq!(2, map["Make"].len());
     }
+
+    /// The strings that have special meanings in some formats.
+    const SPECIALS: [&str; 16] = [
+        "a,b",
+        "q\"uote",
+        "it's",
+        "back\\slash",
+        "amp&<lt>]]>",
+        "*.bzl",
+        "- star: #x",
+        "no",
+        "1.0",
+        " spaces ",
+        "new\nline",
+        "cr\r\nlf",
+        "tab\tx",
+        "\u{7f}\u{85}\u{2028}\u{feff}",
+        "日本語 😀",
+        "",
+    ];
+
+    const SPECIAL_BASE: &str = "base, \"&<*\\";
+
+    /// Formats two projects whose base, paths, and tool names are the special strings.
+    fn format_specials(format: Format) -> String {
+        let project = || BuildTools {
+            base: SPECIAL_BASE.into(),
+            tools: SPECIALS
+                .iter()
+                .map(|s| BuildTool {
+                    path: s.into(),
+                    def: BuildToolDef::new(s.to_string(), vec![], String::new()),
+                })
+                .collect(),
+            warnings: vec![],
+        };
+        let f = build_formatter(format);
+        let mut result = f.header_files().map(|h| h + "\n").unwrap_or_default();
+        result += &f.format_files(&project(), true).unwrap();
+        result += &f.format_files(&project(), false).unwrap();
+        result + &f.footer_files().unwrap_or_default()
+    }
+
+    /// Formats the definitions whose names, build files, and URLs are the special strings.
+    fn format_special_defs(format: Format) -> String {
+        let f = build_formatter(format);
+        let mut lines = f.header_defs().into_iter().collect::<Vec<_>>();
+        for (i, s) in SPECIALS.iter().enumerate() {
+            let files = vec![s.to_string(), "b".to_string()];
+            let def = BuildToolDef::new(s.to_string(), files, s.to_string());
+            lines.push(f.format_def(&def, i == 0).unwrap());
+        }
+        lines.extend(f.footer_defs());
+        lines.join("\n")
+    }
+
+    #[test]
+    fn test_parse_json() {
+        let projects: serde_json::Value =
+            serde_json::from_str(&format_specials(Format::Json)).unwrap();
+        assert_eq!(2, projects.as_array().unwrap().len());
+        assert_eq!(SPECIAL_BASE, projects[1]["base"]);
+        let defs: serde_json::Value =
+            serde_json::from_str(&format_special_defs(Format::Json)).unwrap();
+        for (i, s) in SPECIALS.iter().enumerate() {
+            assert_eq!(*s, projects[1]["build-tools"][i]["path"]);
+            assert_eq!(*s, projects[1]["build-tools"][i]["tool-name"]);
+            assert_eq!(*s, defs[i]["name"]);
+            assert_eq!(*s, defs[i]["build-files"][0]);
+            assert_eq!(*s, defs[i]["url"]);
+        }
+    }
+
+    #[test]
+    fn test_parse_yaml() {
+        use yaml_rust2::YamlLoader;
+        let projects = &YamlLoader::load_from_str(&format_specials(Format::Yaml)).unwrap()[0];
+        assert_eq!(2, projects.as_vec().unwrap().len());
+        assert_eq!(Some(SPECIAL_BASE), projects[1]["project"].as_str());
+        let defs = &YamlLoader::load_from_str(&format_special_defs(Format::Yaml)).unwrap()[0];
+        for (i, s) in SPECIALS.iter().enumerate() {
+            let tool = &projects[1]["build-files"][i];
+            assert_eq!(Some(*s), tool["file-path"].as_str());
+            assert_eq!(Some(*s), tool["tool-name"].as_str());
+            assert_eq!(Some(*s), defs[i]["name"].as_str());
+            assert_eq!(Some(*s), defs[i]["build-files"][0].as_str());
+            assert_eq!(Some(*s), defs[i]["url"].as_str());
+        }
+    }
+
+    #[test]
+    fn test_parse_xml() {
+        let texts = |xml: &str, name: &str| {
+            let doc = roxmltree::Document::parse(xml).unwrap();
+            doc.descendants()
+                .filter(|n| n.has_tag_name(name))
+                .map(|n| n.text().unwrap_or_default().to_string())
+                .collect::<Vec<_>>()
+        };
+        let projects = format_specials(Format::Xml);
+        assert_eq!(vec![SPECIAL_BASE; 2], texts(&projects, "base-path"));
+        assert_eq!(SPECIALS.repeat(2), texts(&projects, "build-file"));
+        let doc = roxmltree::Document::parse(&projects).unwrap();
+        let names = doc.descendants().filter_map(|n| n.attribute("tool-name"));
+        assert_eq!(SPECIALS.repeat(2), names.collect::<Vec<_>>());
+
+        let defs = format_special_defs(Format::Xml);
+        assert_eq!(SPECIALS.to_vec(), texts(&defs, "name"));
+        assert_eq!(SPECIALS.to_vec(), texts(&defs, "url"));
+        assert_eq!(2 * SPECIALS.len(), texts(&defs, "build-file").len());
+    }
+
+    #[test]
+    fn test_xml_without_control_characters() {
+        let def = BuildToolDef::new("a\u{7}b".to_string(), vec![], String::new());
+        let xml = build_formatter(Format::Xml).format_def(&def, true).unwrap();
+        assert!(xml.contains("<name>a\u{fffd}b</name>"));
+    }
+
+    #[test]
+    fn test_parse_csv() {
+        let parse = |text: String| {
+            ::csv::ReaderBuilder::new()
+                .has_headers(false)
+                .from_reader(text.as_bytes())
+                .into_records()
+                .map(|r| r.unwrap().iter().map(str::to_string).collect())
+                .collect::<Vec<Vec<String>>>()
+        };
+        let projects = parse(format_specials(Format::Csv));
+        let defs = parse(format_special_defs(Format::Csv));
+        assert_eq!(2 * SPECIALS.len(), projects.len());
+        assert_eq!(2 * SPECIALS.len(), defs.len());
+        for (i, s) in SPECIALS.iter().enumerate() {
+            assert_eq!(vec![SPECIAL_BASE, s, s], projects[i]);
+            assert_eq!(vec![*s, s, s], defs[2 * i]);
+        }
+    }
 }
