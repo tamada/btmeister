@@ -166,7 +166,10 @@ mod tests {
         let mut lines = f.header_defs().into_iter().collect::<Vec<_>>();
         for (i, s) in SPECIALS.iter().enumerate() {
             let files = vec![s.to_string(), "b".to_string()];
-            let def = BuildToolDef::new(s.to_string(), files, s.to_string());
+            let contents = [(s.to_string(), vec![s.to_string()])];
+            let def = BuildToolDef::new(s.to_string(), files, s.to_string())
+                .with_markers(vec![s.to_string()])
+                .with_contents(contents.into());
             lines.push(f.format_def(&def, i == 0).unwrap());
         }
         lines.extend(f.footer_defs());
@@ -187,7 +190,26 @@ mod tests {
             assert_eq!(*s, defs[i]["name"]);
             assert_eq!(*s, defs[i]["build-files"][0]);
             assert_eq!(*s, defs[i]["url"]);
+            assert_eq!(*s, defs[i]["markers"][0]);
+            assert_eq!(*s, defs[i]["contents"][s][0]);
         }
+    }
+
+    #[test]
+    fn test_json_is_available_as_definitions() {
+        let f = build_formatter(Format::Json);
+        let defs = btmeister::defs::BuildToolDefs::default();
+        let mut json = f.header_defs().unwrap();
+        for (i, def) in defs.iter().enumerate() {
+            json += &f.format_def(def, i == 0).unwrap();
+        }
+        json += &f.footer_defs().unwrap();
+        let original: serde_json::Value =
+            serde_json::from_str(include_str!("../../assets/buildtools.json")).unwrap();
+        assert_eq!(
+            original,
+            serde_json::from_str::<serde_json::Value>(&json).unwrap()
+        );
     }
 
     #[test]
@@ -204,6 +226,8 @@ mod tests {
             assert_eq!(Some(*s), defs[i]["name"].as_str());
             assert_eq!(Some(*s), defs[i]["build-files"][0].as_str());
             assert_eq!(Some(*s), defs[i]["url"].as_str());
+            assert_eq!(Some(*s), defs[i]["markers"][0].as_str());
+            assert_eq!(Some(*s), defs[i]["contents"][*s][0].as_str());
         }
     }
 
@@ -227,6 +251,11 @@ mod tests {
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "name"));
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "url"));
         assert_eq!(2 * SPECIALS.len(), texts(&defs, "build-file").len());
+        assert_eq!(SPECIALS.to_vec(), texts(&defs, "marker"));
+        assert_eq!(SPECIALS.to_vec(), texts(&defs, "pattern"));
+        let doc = roxmltree::Document::parse(&defs).unwrap();
+        let files = doc.descendants().filter_map(|n| n.attribute("file-name"));
+        assert_eq!(SPECIALS.to_vec(), files.collect::<Vec<_>>());
     }
 
     #[test]

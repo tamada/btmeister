@@ -40,21 +40,29 @@ impl FormatterTrait for Formatter {
     }
 
     fn format_def(&self, def: &defs::BuildToolDef, _: bool) -> Result<String> {
-        let files = &def
-            .build_files
-            .iter()
-            .map(|s| format!("  - {}", quote(s)))
-            .collect::<Vec<String>>()
-            .join("\n");
-        Ok(format!(
-            r#"- name: {}
-  build-files:
-{}
-  url: {}"#,
+        let list = |items: &[String], indent: &str| {
+            items
+                .iter()
+                .map(|s| format!("\n{indent}- {}", quote(s)))
+                .collect::<String>()
+        };
+        let mut result = format!(
+            "- name: {}\n  build-files:{}\n  url: {}",
             quote(&def.name),
-            files,
+            list(&def.build_files, "  "),
             quote(&def.url)
-        ))
+        );
+        if !def.markers.is_empty() {
+            result += "\n  markers:";
+            result += &list(&def.markers, "  ");
+        }
+        if !def.contents.is_empty() {
+            result += "\n  contents:";
+            for (file, patterns) in &def.contents {
+                result += &format!("\n    {}:{}", quote(file), list(patterns, "    "));
+            }
+        }
+        Ok(result)
     }
     fn format_files(&self, tools: &BuildTools, _: bool) -> Result<String> {
         let mut result = Vec::<u8>::new();

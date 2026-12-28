@@ -26,19 +26,11 @@ impl FormatterTrait for crate::fmt::json::Formatter {
     }
 
     fn format_def(&self, def: &defs::BuildToolDef, first: bool) -> Result<String> {
-        let files = &def
-            .build_files
-            .iter()
-            .map(|s| quote(s))
-            .collect::<Vec<String>>()
-            .join(",");
         let separator = if first { "" } else { "," };
-        let result = format!(
-            r#"{separator}{{"name":{},"build-files":[{files}],"url":{}}}"#,
-            quote(&def.name),
-            quote(&def.url)
-        );
-        Ok(result)
+        // The output is also available as a definition file, so it must have all items.
+        serde_json::to_string(def)
+            .map(|json| format!("{separator}{json}"))
+            .map_err(MeisterError::Json)
     }
 
     fn format_files(&self, tools: &BuildTools, first: bool) -> Result<String> {
