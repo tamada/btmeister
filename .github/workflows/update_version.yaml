@@ -3,7 +3,7 @@ name: update_version
 on:
   push:
     branches: 
-      - release/v*
+      - releases/v*
 
 jobs:
   version_up:

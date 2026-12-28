@@ -18,16 +18,34 @@ on:
         description: "Released version to publish, without the leading 'v'."
         type: string
         required: true
+    secrets:
+      QUAY_ACCOUNT:
+        required: true
+      QUAY_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: quay.io/tama5/btmeister
+  TAG: ${{ inputs.tag }}
 
 jobs:
   image:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    name: image_${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each image is built and tried on a machine of its own architecture.
+        include:
+          - arch: amd64
+            os: ubuntu-latest
+          - arch: arm64
+            os: ubuntu-24.04-arm
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/btmeister
-      TAG: ${{ inputs.tag }}
+      ARCH: ${{ matrix.arch }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,32 +66,87 @@ jobs:
 
       - name: Try the image
         run: |
+          arch=$(docker image inspect --format '{{.Architecture}}' btmeister:try)
           version=$(docker run --rm btmeister:try --version)
-          echo "$version"
+          echo "$version ($arch)"
+          [[ "$arch" == "$ARCH" ]]
           result=$(docker run --rm -v "$PWD/testdata:/app" btmeister:try --format csv hello.tar.xz)
           echo "$result"
           [[ "$result" == *",Cargo"* ]]
           # The released image must be built from the released source.
           [[ -z "$TAG" || "$version" == *" $TAG" ]]
 
-      - name: Login to GitHub Container Registry
+      - name: Login to quay.io
         if: inputs.tag != ''
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: quay.io
+          username: ${{ secrets.QUAY_ACCOUNT }}
+          password: ${{ secrets.QUAY_TOKEN }}
 
-      # Push the image tried above as it is.
-      - name: Push
+      # The build cache is reused, so this pushes the same content as tried above.
+      # The image gets no tag here. The manifest job refers to it by the digest.
+      - name: Push without a tag
+        id: push
+        if: inputs.tag != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          provenance: false
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Record the digest
         if: inputs.tag != ''
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          docker tag btmeister:try "$IMAGE:$TAG"
-          docker push "$IMAGE:$TAG"
+          [[ "$DIGEST" == sha256:* ]]
+          mkdir digests
+          echo "$DIGEST" > "digests/$ARCH"
+
+      - name: Keep the digest
+        if: inputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Combine the images into one multi-platform tag after all of them are ready.
+  manifest:
+    if: inputs.tag != ''
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - name: Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to quay.io
+        uses: docker/login-action@v3
+        with:
+          registry: quay.io
+          username: ${{ secrets.QUAY_ACCOUNT }}
+          password: ${{ secrets.QUAY_TOKEN }}
+
+      - name: Push the multi-platform tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tags=(--tag "$IMAGE:$TAG")
           # Publishing an old version again must not move "latest".
-          if [[ "$(gh release view --json tagName --jq .tagName)" == "v$TAG" ]]; then
-            docker tag btmeister:try "$IMAGE:latest"
-            docker push "$IMAGE:latest"
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [[ "$latest" == "v$TAG" ]]; then
+            tags+=(--tag "$IMAGE:latest")
           fi
+          docker buildx imagetools create "${tags[@]}" \
+            "$IMAGE@$(cat digests/amd64)" "$IMAGE@$(cat digests/arm64)"
+          docker buildx imagetools inspect "$IMAGE:$TAG"

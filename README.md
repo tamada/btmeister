@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/Version-v0.8.2-green)](https://github.com/tamada/btmeister/releases/tag/v0.8.2)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/tamada/btmeister/blob/main/LICENSE)
 
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io/tamada/btmeister:0.8.2-blue?logo=docker)](https://github.com/tamada/btmeister/pkgs/container/btmeister/)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 [![Homebrew](https://img.shields.io/badge/Homebrew-tamada/tap/btmeister-blue?logo=homebrew)](https://github.com/tamada/homebrew-tap)
 
 Detecting the build tools in use.
@@ -116,10 +116,10 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 
 ## :whale: Docker
 
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io/tamada/btmeister:0.8.2-blue?logo=docker)](https://github.com/tamada/btmeister/pkgs/container/btmeister/)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 
 ```sh
-docker run --rm -it -v $PWD:/app ghcr.io/tamada/btmeister:latest .
+docker run --rm -it -v $PWD:/app quay.io/tama5/btmeister:latest .
 ```
 
 * Container OS

@@ -9,7 +9,7 @@ date: 2024-06-10
 [![Rust Report Card](https://rust-reportcard.xuri.me/badge/github.com/tamada/btmeister)](https://rust-reportcard.xuri.me/report/github.com/tamada/btmeister)
 [![Version](https://img.shields.io/badge/Version-v0.8.2-green)](https://github.com/tamada/btmeister/releases/tag/v0.8.2)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/tamada/btmeister/blob/main/LICENSE)
-[![Docker](https://img.shields.io/badge/Docker-ghcr.io/tamada/btmeister:0.8.2-blue?logo=docker)](https://github.com/tamada/btmeister/pkgs/container/btmeister/)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 [![Homebrew](https://img.shields.io/badge/Homebrew-tamada/tap/btmeister-blue?logo=homebrew)](https://github.com/tamada/homebrew-tap)
 {{< /keywordList >}}
 
