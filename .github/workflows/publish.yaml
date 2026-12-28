@@ -12,30 +12,15 @@ jobs:
     if: startsWith(github.head_ref, 'release/v') && github.event.pull_request.merged == true
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
-      upload_url: ${{ steps.create_release.outputs.upload_url }}
     steps:
       - name: Git Tag name
         id: vars
         run: |
           echo "tag=${GITHUB_HEAD_REF##*/v}" >> $GITHUB_OUTPUT
 
-      - name: Create release
-        id: create_release
-        uses: actions/create-release@v1.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: v${{ steps.vars.outputs.tag }}
-          release_name: Release v${{ steps.vars.outputs.tag }}
-          draft: false
-          prerelease: false
-
   site:
     runs-on: ubuntu-latest
     needs: setup
-    outputs:
-      tag: ${{ needs.setup.outputs.tag }}
-      upload_url: ${{ needs.setup.outputs.upload_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -88,110 +73,33 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./docs/public
 
-  publish:
-    runs-on: ${{ matrix.os }}
-    needs: site
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            artifact_name: btmeister-cli
-            command_name: btmeister
-            asset_name: btmeister-${{ needs.site.outputs.tag }}_linux_amd64
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
-            artifact_name: btmeister-cli
-            command_name: btmeister
-            asset_name: btmeister-${{ needs.site.outputs.tag }}_linux_arm64
-          - os: macOS-latest
-            target: x86_64-apple-darwin
-            artifact_name: btmeister-cli
-            command_name: btmeister
-            asset_name: btmeister-${{ needs.site.outputs.tag }}_darwin_amd64
-          - os: macOS-latest
-            target: aarch64-apple-darwin
-            artifact_name: btmeister-cli
-            command_name: btmeister
-            asset_name: btmeister-${{ needs.site.outputs.tag }}_darwin_arm64
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            artifact_name: btmeister-cli.exe
-            command_name: btmeister.exe
-            asset_name: btmeister-${{ needs.site.outputs.tag }}_windows_amd64
-          # - os: windows-latest
-          #   target: aarch64-pc-windows-msvc
-          #   artifact_name: btmeister.exe
-          #   asset_name: btmeister-${{ needs.site.outputs.tag }}_windows_arm64
+  binaries:
+    needs: [setup, site]
+    uses: ./.github/workflows/binaries.yaml
+    with:
+      tag: ${{ needs.setup.outputs.tag }}
+      ref: ${{ github.event.pull_request.merge_commit_sha }}
 
+  # Create the release at the end, so that it always has the files of all platforms.
+  release:
+    runs-on: ubuntu-latest
+    needs: [setup, binaries]
+    permissions:
+      contents: write
     steps:
-# initialization
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Download the packages
+        uses: actions/download-artifact@v4
         with:
-          ref: main
-          fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
+          path: dist
+          merge-multiple: true
 
-      - name: Setup variable
-        id: vars
-        shell: bash
-        run: |
-          rustup target list
-          DIR=$(echo "btmeister-${{ needs.site.outputs.tag }}")
-          echo "dir=$DIR" >> $GITHUB_OUTPUT
-
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Setup
-        run: rustup update stable
-
-      - name: Setup Rust (1/2) (toolchain)
-        uses: taiki-e/setup-cross-toolchain-action@v1
-        if: matrix.os == 'ubuntu-latest'
-        with:
-          target: ${{ matrix.target }}
-
-      - name: Cross build (macOS)
-        if: matrix.os == 'macos-latest'
-        run: |
-          rustup target add ${{ matrix.target }}
-          cargo build --release --target ${{ matrix.target }}
-
-      - name: Cross build (Linux and Windows)
-        run: |
-          cargo build --release --target ${{ matrix.target }}
-
-      # - name: Cross build with all features
-      #   uses: actions-rs/cargo@v1
-      #   with:
-      #     use-cross: true 
-      #     command: build
-      #     args: --release --target ${{ matrix.target }} --all-features --verbose
-          
-# publish release
-      - name: Create release file
-        shell: bash
-        run: |
-          git worktree add docs/public gh-pages
-          DIR=${{ steps.vars.outputs.dir }}
-          DIST=${{ matrix.target }}
-          mkdir -p dist/$DIST/$DIR
-          cp -r docs/public dist/$DIST/$DIR/docs
-          cp -r README.md LICENSE assets dist/$DIST/$DIR
-          cp target/${{ matrix.target }}/release/${{ matrix.artifact_name }} dist/$DIST/$DIR/${{ matrix.command_name }}
-          tar cvfz dist/${{ matrix.asset_name }}.tar.gz -C dist/$DIST $DIR
-
-      - name: Upload release assets
-        id: upload-release-assets
-        uses: actions/upload-release-asset@v1.0.1
+      - name: Create release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          asset_path: dist/${{ matrix.asset_name }}.tar.gz
-          asset_name: ${{ matrix.asset_name }}.tar.gz
-          asset_content_type: application/x-gzip
-          upload_url: ${{ needs.site.outputs.upload_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.setup.outputs.tag }}
+          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          ls -l dist
+          test "$(ls dist/*.tar.gz | wc -l)" -eq 5
+          gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes "" dist/*.tar.gz
