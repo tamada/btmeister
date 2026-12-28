@@ -232,6 +232,11 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://magefile.org/"
   }
   new {
+    name = "Meson"
+    `build-files` = new { "meson.build" }
+    url = "https://mesonbuild.com"
+  }
+  new {
     name = "mise"
     `build-files` = new {
       "mise.toml"
