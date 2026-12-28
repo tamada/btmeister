@@ -35,6 +35,7 @@
  */
 pub mod defs;
 mod extractors;
+mod project;
 
 use clap::ValueEnum;
 use path_matchers::{glob, PathMatcher};
@@ -43,6 +44,7 @@ use std::fmt::{Display, Formatter};
 use std::path::{Path, PathBuf};
 
 use defs::{BuildToolDef, BuildToolDefs};
+use project::Project;
 
 /// MeisterError represents an error of the project.
 #[derive(Debug)]
@@ -162,6 +164,8 @@ pub struct BuildTool {
     /// path of the detected file.
     pub path: PathBuf,
     /// the build tool definition corresponding to the detected file.
+    /// If several tools share the name of the file, and which of them uses it is unknown,
+    /// its name is the names of the candidates joined with `|`, and its URL is empty.
     pub def: BuildToolDef,
 }
 
@@ -218,6 +222,9 @@ pub struct Meister {
     defs: Vec<BuildToolDef>,
     excludes: MultipleMatcher,
     matchers: Vec<MultipleMatcher>,
+    /// the definitions not to be reported, used only for finding the tool of a shared file.
+    others: Vec<BuildToolDef>,
+    other_matchers: Vec<MultipleMatcher>,
     its: Vec<IgnoreType>,
 }
 
@@ -248,15 +255,19 @@ impl Meister {
         } else {
             its
         };
-        match build_matchers(defs.defs.clone()) {
-            Ok(m) => Ok(Self {
-                defs: defs.defs.clone(),
-                excludes: build_exclude_matchers(excludes),
-                matchers: m,
-                its: its2,
-            }),
-            Err(e) => Err(e),
-        }
+        let others = defs
+            .others
+            .into_iter()
+            .filter(|def| !def.markers.is_empty())
+            .collect::<Vec<_>>();
+        Ok(Self {
+            matchers: build_matchers(defs.defs.clone())?,
+            other_matchers: build_matchers(others.clone())?,
+            defs: defs.defs,
+            others,
+            excludes: build_exclude_matchers(excludes),
+            its: its2,
+        })
     }
 
     /// find detects the build tools in the specified directory.
@@ -281,6 +292,7 @@ impl Meister {
             Ok(entries) => {
                 let entries = entries.iter().map(Path::new).collect::<Vec<_>>();
                 let root = find_archive_root(&entries);
+                let project = Project::archive(&entries);
                 for entry in entries {
                     if entry.iter().any(|name| name == GIT_DIR) {
                         continue;
@@ -288,26 +300,74 @@ impl Meister {
                     let path = entry.strip_prefix(".").unwrap_or(entry);
                     // Fall back on the whole path, because the root may be a part of a build file,
                     // for example, in an archive only of ".github".
-                    let found = root
+                    let mut found = root
                         .and_then(|root| path.strip_prefix(root).ok())
-                        .and_then(|path| find_build_tool(self, path))
-                        .or_else(|| find_build_tool(self, path));
-                    if let Some(bt) = found {
-                        tools.push(BuildTool {
-                            path: entry.to_path_buf(),
-                            def: bt.def,
-                        });
+                        .map(|name| self.find_defs(name, path, &project))
+                        .unwrap_or_default();
+                    if found.is_empty() {
+                        found = self.find_defs(path, path, &project);
                     }
+                    tools.extend(found.into_iter().map(|def| BuildTool {
+                        path: entry.to_path_buf(),
+                        def,
+                    }));
                 }
                 Ok(BuildTools { base, tools })
             }
         }
     }
 
+    /// Finds the definitions of the tools that use the file.
+    /// `path` is matched with the definitions, and `location` is the path of the file in `project`.
+    fn find_defs(&self, path: &Path, location: &Path, project: &Project) -> Vec<BuildToolDef> {
+        log::trace!("find_defs: {}", path.display());
+        let mut candidates = matched_defs(&self.defs, &self.matchers, path);
+        // The first one is used if the same tool is defined twice.
+        let mut names = std::collections::HashSet::new();
+        candidates.retain(|def| names.insert(def.name.as_str()));
+        if candidates.is_empty() {
+            return vec![];
+        }
+        let others = matched_defs(&self.others, &self.other_matchers, path);
+        if candidates.len() + others.len() == 1 {
+            return vec![candidates[0].clone()];
+        }
+
+        for dir in project.search_path(location) {
+            let is_marked = |def: &&BuildToolDef| {
+                def.markers
+                    .iter()
+                    .any(|marker| project.is_file(dir.join(marker)))
+            };
+            let marked = candidates
+                .iter()
+                .copied()
+                .filter(is_marked)
+                .collect::<Vec<_>>();
+            // If only the other definitions are marked, the file belongs to a tool not to be reported.
+            if !marked.is_empty() || others.iter().any(is_marked) {
+                return marked.into_iter().cloned().collect();
+            }
+        }
+        if candidates.len() == 1 {
+            return vec![candidates[0].clone()];
+        }
+        let names = candidates.iter().map(|def| def.name.as_str());
+        vec![BuildToolDef::new(
+            names.collect::<Vec<_>>().join("|"),
+            path.file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .into_iter()
+                .collect(),
+            String::new(),
+        )]
+    }
+
     fn find_directory(&self, base: PathBuf) -> Result<BuildTools> {
         let mut result = vec![];
         let mut errs = vec![];
         let walker = build_walker(base.clone(), &self.its);
+        let project = Project::directory(&base);
         for entry in walker {
             match entry {
                 Ok(entry) => {
@@ -326,9 +386,11 @@ impl Meister {
                         self.excludes.matchers.len()
                     );
                     if !self.excludes.matches(target) {
-                        if let Some(bt) = find_build_tool(self, target) {
-                            result.push(bt);
-                        }
+                        let found = self.find_defs(target, target, &project);
+                        result.extend(found.into_iter().map(|def| BuildTool {
+                            path: target.to_path_buf(),
+                            def,
+                        }));
                     }
                 }
                 Err(e) => errs.push(MeisterError::Warning(format!("walking: {e}"))),
@@ -366,18 +428,16 @@ fn find_archive_root<'a>(entries: &[&'a Path]) -> Option<&'a Path> {
     root.map(Path::new)
 }
 
-fn find_build_tool(meister: &Meister, path: &Path) -> Option<BuildTool> {
-    log::trace!("find_build_tool: {}", path.display());
-    for (def, matcher) in meister.defs.iter().zip(meister.matchers.iter()) {
-        let pb = path.to_path_buf();
-        if matcher.matches(&pb) {
-            return Some(BuildTool {
-                path: pb,
-                def: def.clone(),
-            });
-        }
-    }
-    None
+fn matched_defs<'a>(
+    defs: &'a [BuildToolDef],
+    matchers: &[MultipleMatcher],
+    path: &Path,
+) -> Vec<&'a BuildToolDef> {
+    defs.iter()
+        .zip(matchers)
+        .filter(|(_, matcher)| matcher.matches(path))
+        .map(|(def, _)| def)
+        .collect()
 }
 
 /// Returns true if the entry is a file or a symbolic link to a file.
@@ -653,11 +713,8 @@ mod tests {
         assert_eq!(vec!["Makefile"], found_paths(dir.0.clone()));
     }
 
-    /// Finds the build files in a tar file with the given entries.
-    fn found_paths_in_tar(name: &str, entries: &[&str]) -> Vec<String> {
-        let dir = TempDir::new(name);
-        let archive = dir.0.join("test.tar");
-        let mut builder = tar::Builder::new(std::fs::File::create(&archive).unwrap());
+    fn write_tar(archive: &Path, entries: &[&str]) {
+        let mut builder = tar::Builder::new(std::fs::File::create(archive).unwrap());
         for path in entries {
             let mut header = tar::Header::new_gnu();
             header.set_size(0);
@@ -666,6 +723,13 @@ mod tests {
                 .unwrap();
         }
         builder.into_inner().unwrap();
+    }
+
+    /// Finds the build files in a tar file with the given entries.
+    fn found_paths_in_tar(name: &str, entries: &[&str]) -> Vec<String> {
+        let dir = TempDir::new(name);
+        let archive = dir.0.join("test.tar");
+        write_tar(&archive, entries);
         found_paths(archive)
     }
 
@@ -708,6 +772,7 @@ mod tests {
     #[test]
     fn test_default_file_names() {
         let meister = Meister::default();
+        let project = Project::archive(&[]);
         for (path, expected) in [
             ("makefile", Some("Make")),
             ("GNUmakefile", Some("Make")),
@@ -731,9 +796,128 @@ mod tests {
             ("yarn.lock", None),
             ("uv.lock", None),
         ] {
-            let found = find_build_tool(&meister, Path::new(path)).map(|bt| bt.def.name);
-            assert_eq!(expected, found.as_deref(), "{path}");
+            let found = meister.find_defs(Path::new(path), Path::new(path), &project);
+            let found = found.iter().map(|def| def.name.as_str());
+            assert_eq!(
+                Vec::from_iter(expected),
+                found.collect::<Vec<_>>(),
+                "{path}"
+            );
         }
+    }
+
+    /// Returns the pairs of the path and the tool name for the files named `BUILD`.
+    fn tools_of_build(meister: &Meister, base: PathBuf) -> Vec<(String, String)> {
+        let mut result = meister
+            .find(base)
+            .unwrap()
+            .tools
+            .iter()
+            .map(|t| {
+                (
+                    t.path.to_string_lossy().replace('\\', "/"),
+                    t.def.name.clone(),
+                )
+            })
+            .filter(|(path, _)| path.ends_with("BUILD"))
+            .collect::<Vec<_>>();
+        result.sort();
+        result
+    }
+
+    fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
+        items
+            .iter()
+            .map(|(path, name)| (path.to_string(), name.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn test_nearest_marker() {
+        let dir = TempDir::new("markers");
+        for path in [
+            "BUILD",
+            "bazel/MODULE.bazel",
+            "bazel/a/b/BUILD",
+            "bazel/pants/pants.toml",
+            "bazel/pants/a/BUILD",
+            "please/.plzconfig",
+            "please/BUILD",
+            "blade/BLADE_ROOT",
+            "blade/BUILD",
+            "both/pants.toml",
+            "both/WORKSPACE",
+            "both/BUILD",
+        ] {
+            dir.write(path);
+        }
+        let expected = pairs(&[
+            ("BUILD", "Bazel|Blade|Pants|please.build"),
+            ("bazel/a/b/BUILD", "Bazel"),
+            ("bazel/pants/a/BUILD", "Pants"),
+            ("blade/BUILD", "Blade"),
+            ("both/BUILD", "Bazel"),
+            ("both/BUILD", "Pants"),
+            ("please/BUILD", "please.build"),
+        ]);
+        let base = dir.0.clone();
+        assert_eq!(expected, tools_of_build(&Meister::default(), base.clone()));
+        // The hidden files are not reported, but are still used as markers.
+        let meister = Meister::new(BuildToolDefs::default(), vec![IgnoreType::Hidden]).unwrap();
+        assert_eq!(expected, tools_of_build(&meister, base));
+    }
+
+    #[test]
+    fn test_marker_above_project() {
+        let dir = TempDir::new("above");
+        dir.write("pants.toml");
+        dir.write("repo/a/b/BUILD");
+        let base = dir.0.join("repo/a");
+        let unknown = pairs(&[("b/BUILD", "Bazel|Blade|Pants|please.build")]);
+        // not in a Git repository
+        assert_eq!(unknown, tools_of_build(&Meister::default(), base.clone()));
+        // The marker is outside the repository.
+        dir.write("repo/.git/HEAD");
+        assert_eq!(unknown, tools_of_build(&Meister::default(), base.clone()));
+        dir.write("repo/WORKSPACE");
+        assert_eq!(
+            pairs(&[("b/BUILD", "Bazel")]),
+            tools_of_build(&Meister::default(), base)
+        );
+    }
+
+    #[test]
+    fn test_markers_with_filters() {
+        let dir = TempDir::new("filters");
+        dir.write("BUILD");
+        dir.write("bazel/WORKSPACE");
+        dir.write("bazel/BUILD");
+        let find = |filter| {
+            let defs = BuildToolDefs::default().filter(filter);
+            tools_of_build(&Meister::new(defs, vec![]).unwrap(), dir.0.clone())
+        };
+        assert_eq!(
+            pairs(&[("BUILD", "Pants")]),
+            find(Filter::includes(vec!["Pants"]))
+        );
+        assert_eq!(
+            pairs(&[("BUILD", "Blade|Pants|please.build")]),
+            find(Filter::excludes(vec!["Bazel"]))
+        );
+    }
+
+    #[test]
+    fn test_markers_in_archive() {
+        let dir = TempDir::new("tar-markers");
+        let archive = dir.0.join("test.tar");
+        write_tar(
+            &archive,
+            &["p/a/BUILD", "p/b/BUILD", "p/b/BLADE_ROOT", "p/pants.toml"],
+        );
+        assert_eq!(
+            pairs(&[("p/a/BUILD", "Pants"), ("p/b/BUILD", "Blade")]),
+            tools_of_build(&Meister::default(), archive)
+        );
     }
 
     #[test]
