@@ -29,6 +29,9 @@ completions:
 prepare_site_build:
     test -d docs/public || git worktree add -f docs/public gh-pages
 
+# Regenerate all generated files in the repository. CI checks that they are up to date.
+generate: generate_defs completions
+
 # Regenerate all files derived from assets/buildtools.pkl
 generate_defs: pkl2json defs2md
 
