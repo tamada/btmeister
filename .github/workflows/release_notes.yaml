@@ -7,7 +7,7 @@ on:
 
 jobs:
   release_notes:
-    if: startsWith(github.head_ref, 'release/v')
+    if: startsWith(github.head_ref, 'releases/v')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -15,7 +15,7 @@ jobs:
 
       - name: Check the release notes
         run: |
-          file=".github/release-notes/${GITHUB_HEAD_REF#release/}.md"
+          file=".github/release-notes/${GITHUB_HEAD_REF#releases/}.md"
           if ! grep -q '[^[:space:]]' "$file"; then
             echo "::error::$file is missing or empty. See .github/release-notes/README.md."
             exit 1

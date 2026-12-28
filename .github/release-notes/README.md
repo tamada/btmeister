@@ -9,4 +9,4 @@ The file is published as it is, as the description of the GitHub release.
 - Put changes that need action by users under "Breaking changes", with what they should do.
 - Do not write the version as a title. The release already has one.
 
-A pull request from a `release/v*` branch fails if its file is missing or empty.
+A pull request from a `releases/v*` branch fails if its file is missing or empty.
