@@ -15,7 +15,7 @@ impl FormatterTrait for Formatter {
         let url = &def.url;
         let buildfiles = def.build_files.join("\n  - ");
 
-        Ok(format!("- [{}]({})\n  - {}", name, url, buildfiles))
+        Ok(format!("- [{name}]({url})\n  - {buildfiles}"))
     }
 
     fn header_defs(&self) -> Option<String> {
@@ -42,7 +42,7 @@ impl FormatterTrait for Formatter {
                 };
             }
         }
-        String::from_utf8(result).map_err(|e| MeisterError::Fatal(format!("{}", e)))
+        String::from_utf8(result).map_err(|e| MeisterError::Fatal(format!("{e}")))
     }
 
     fn header_files(&self) -> Option<String> {
