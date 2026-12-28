@@ -104,9 +104,9 @@ jobs:
 
   image:
     needs: [setup, release]
-    permissions:
-      contents: read
-      packages: write
     uses: ./.github/workflows/docker.yaml
     with:
       tag: ${{ needs.setup.outputs.tag }}
+    secrets:
+      QUAY_ACCOUNT: ${{ secrets.QUAY_ACCOUNT }}
+      QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}

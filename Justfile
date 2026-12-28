@@ -67,8 +67,8 @@ site: prepare_site_build
 
 # Build the docker image for gixor
 docker:
-    docker build -t ghcr.io/tamada/btmeister:latest -t ghcr.io/tamada/btmeister:{{VERSION}} .
+    docker build -t quay.io/tama5/btmeister:latest -t quay.io/tama5/btmeister:{{VERSION}} .
 
-# Build the docker image for multiple platforms and push them into ghcr.io
+# Build the docker image for multiple platforms and push them into quay.io
 docker_buildx:
-    docker buildx build --platform linux/arm64/v8,linux/amd64 --output=type=image,push=true -t ghcr.io/tamada/btmeister:latest -t ghcr.io/tamada/btmeister:{{VERSION}} .
+    docker buildx build --platform linux/arm64/v8,linux/amd64 --output=type=image,push=true -t quay.io/tama5/btmeister:latest -t quay.io/tama5/btmeister:{{VERSION}} .
