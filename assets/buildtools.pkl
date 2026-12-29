@@ -1,6 +1,8 @@
 class BuildToolDef {
   name = string
   `build-files`: Listing<String>
+  /// The files that record the versions of dependencies. They are detected only if --lock-files is given.
+  `lock-files`: Listing<String>?
   /// The files that show the use of the tool in the directory and its subdirectories.
   /// They are used only if several tools share the name of a build file.
   markers: Listing<String>?
@@ -69,6 +71,9 @@ buildtools = new Listing<BuildToolDef> {
       "*.bzl"
       "*.bazel"
     }
+    `lock-files` = new {
+      "MODULE.bazel.lock"
+    }
     markers = new {
       "MODULE.bazel"
       "REPO.bazel"
@@ -109,6 +114,9 @@ buildtools = new Listing<BuildToolDef> {
   new {
     name = "Cargo"
     `build-files` = new { "Cargo.toml" "build.rs" }
+    `lock-files` = new {
+      "Cargo.lock"
+    }
     url = "https://www.rust-lang.org"
   }
   new {
@@ -124,16 +132,26 @@ buildtools = new Listing<BuildToolDef> {
   new {
     name = "deno"
     `build-files` = new { "deno.json" "deno.jsonc" }
+    `lock-files` = new {
+      "deno.lock"
+    }
     url = "https://deno.land/"
   }
   new {
     name = "dep"
     `build-files` = new { "Gopkg.toml" }
+    `lock-files` = new {
+      "Gopkg.lock"
+    }
     url = "https://github.com/golang/dep"
   }
   new {
     name = "DevContainer"
     `build-files` = new { ".devcontainer/devcontainer.json"; "**/.devcontainer/devcontainer.json" }
+    `lock-files` = new {
+      ".devcontainer/devcontainer-lock.json"
+      "**/.devcontainer/devcontainer-lock.json"
+    }
     url = "https://code.visualstudio.com/docs/remote/containers"
   }
   new {
@@ -202,6 +220,9 @@ buildtools = new Listing<BuildToolDef> {
   new {
     name = "Glide"
     `build-files` = new { "glide.yaml" }
+    `lock-files` = new {
+      "glide.lock"
+    }
     url = "https://github.com/Masterminds/glide"
   }
   new {
@@ -211,6 +232,11 @@ buildtools = new Listing<BuildToolDef> {
       "build.gradle.kts"
       "settings.gradle"
       "settings.gradle.kts"
+    }
+    `lock-files` = new {
+      "gradle.lockfile"
+      "buildscript-gradle.lockfile"
+      "settings-gradle.lockfile"
     }
     url = "https://gradle.org/"
   }
@@ -306,6 +332,10 @@ buildtools = new Listing<BuildToolDef> {
       ".config/mise.toml"
       ".config/mise/config.toml"
     }
+    `lock-files` = new {
+      "mise.lock"
+      "mise.local.lock"
+    }
     url = "https://mise.jdx.dev"
   }
   new {
@@ -318,6 +348,9 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "flake.nix"
     }
+    `lock-files` = new {
+      "flake.lock"
+    }
     url = "https://nixos.org/"
   }
   new {
@@ -325,11 +358,18 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "package.json"
     }
+    `lock-files` = new {
+      "package-lock.json"
+      "npm-shrinkwrap.json"
+    }
     url = "https://www.npmjs.com/"
   }
   new {
     name = "NuGet"
     `build-files` = new { "nuget.config" "NuGet.config" }
+    `lock-files` = new {
+      "packages.lock.json"
+    }
     url = "https://www.nuget.org"
   }
   new {
@@ -347,6 +387,9 @@ buildtools = new Listing<BuildToolDef> {
     name = "PDM"
     `build-files` = new {
       "pyproject.toml"
+    }
+    `lock-files` = new {
+      "pdm.lock"
     }
     markers = new {
       "pdm.lock"
@@ -377,6 +420,9 @@ buildtools = new Listing<BuildToolDef> {
       ".pnpmfile.mjs"
       ".pnpmfile.cjs"
     }
+    `lock-files` = new {
+      "pnpm-lock.yaml"
+    }
     url = "https://pnpm.io/"
   }
   new {
@@ -390,6 +436,9 @@ buildtools = new Listing<BuildToolDef> {
     name = "Poetry"
     `build-files` = new {
       "pyproject.toml"
+    }
+    `lock-files` = new {
+      "poetry.lock"
     }
     markers = new {
       "poetry.lock"
@@ -423,6 +472,10 @@ buildtools = new Listing<BuildToolDef> {
     name = "Ruby Gems"
     `build-files` = new {
       "Gemfile"
+    }
+    `lock-files` = new {
+      "Gemfile.lock"
+      "gems.locked"
     }
     url = "https://rubygems.org"
   }
@@ -467,6 +520,9 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "*.tf"
     }
+    `lock-files` = new {
+      ".terraform.lock.hcl"
+    }
     url = "https://www.terraform.io"
   }
   new {
@@ -489,6 +545,9 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "uv.toml"
       "pyproject.toml"
+    }
+    `lock-files` = new {
+      "uv.lock"
     }
     markers = new {
       "uv.toml"
@@ -528,6 +587,9 @@ buildtools = new Listing<BuildToolDef> {
     name = "Yarn"
     `build-files` = new {
       ".yarnrc.yml"
+    }
+    `lock-files` = new {
+      "yarn.lock"
     }
     url = "https://yarnpkg.com/"
   }

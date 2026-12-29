@@ -137,6 +137,12 @@ pub(crate) struct DefOpts {
     )]
     pub(crate) append_defs: Option<PathBuf>,
 
+    #[arg(
+        long,
+        help = "Detect the lock files, such as Cargo.lock, in addition to the build files."
+    )]
+    pub(crate) lock_files: bool,
+
     #[clap(flatten)]
     pub(crate) filter: FilterOpts,
 }

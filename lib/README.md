@@ -26,6 +26,13 @@ The schema of the definition JSON file is as follows.
                     "type": "string"
                 }
             },
+            "lock-files": {
+                "description": "The files that record the versions of dependencies. They are detected only if --lock-files is given.",
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            },
             "markers": {
                 "description": "The files that show the use of the tool in the directory and its subdirectories. They are used only if several tools share the name of a build file.",
                 "type": "array",
@@ -61,6 +68,9 @@ Some files, such as `pyproject.toml`, tell the tool by their contents. `contents
 The file is reported for each tool with a match. If no tool matches and no marker is found, the file is not reported.
 `^` and `$` match at the beginning and the end of each line.
 See [regex](https://docs.rs/regex/latest/regex/#syntax) for the syntax.
+
+`lock-files` has the files that record the versions of dependencies, such as `Cargo.lock`.
+They are not reported by default, because they do not describe a build. The option `--lock-files` reports them, too.
 
 The default definition list is shown in `--list-defs` option of BtMeister.
 BtMeister also accepts the following options for the definitions.

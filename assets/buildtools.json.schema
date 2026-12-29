@@ -16,6 +16,13 @@
                     "type": "string"
                 }
             },
+            "lock-files": {
+                "description": "The files that record the versions of dependencies. They are detected only if --lock-files is given.",
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            },
             "markers": {
                 "description": "The files that show the use of the tool in the directory and its subdirectories. They are used only if several tools share the name of a build file.",
                 "type": "array",

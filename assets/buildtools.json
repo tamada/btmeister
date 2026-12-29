@@ -61,6 +61,9 @@
       "*.bzl",
       "*.bazel"
     ],
+    "lock-files": [
+      "MODULE.bazel.lock"
+    ],
     "markers": [
       "MODULE.bazel",
       "REPO.bazel",
@@ -109,6 +112,9 @@
       "Cargo.toml",
       "build.rs"
     ],
+    "lock-files": [
+      "Cargo.lock"
+    ],
     "url": "https://www.rust-lang.org"
   },
   {
@@ -132,12 +138,18 @@
       "deno.json",
       "deno.jsonc"
     ],
+    "lock-files": [
+      "deno.lock"
+    ],
     "url": "https://deno.land/"
   },
   {
     "name": "dep",
     "build-files": [
       "Gopkg.toml"
+    ],
+    "lock-files": [
+      "Gopkg.lock"
     ],
     "url": "https://github.com/golang/dep"
   },
@@ -146,6 +158,10 @@
     "build-files": [
       ".devcontainer/devcontainer.json",
       "**/.devcontainer/devcontainer.json"
+    ],
+    "lock-files": [
+      ".devcontainer/devcontainer-lock.json",
+      "**/.devcontainer/devcontainer-lock.json"
     ],
     "url": "https://code.visualstudio.com/docs/remote/containers"
   },
@@ -221,6 +237,9 @@
     "build-files": [
       "glide.yaml"
     ],
+    "lock-files": [
+      "glide.lock"
+    ],
     "url": "https://github.com/Masterminds/glide"
   },
   {
@@ -230,6 +249,11 @@
       "build.gradle.kts",
       "settings.gradle",
       "settings.gradle.kts"
+    ],
+    "lock-files": [
+      "gradle.lockfile",
+      "buildscript-gradle.lockfile",
+      "settings-gradle.lockfile"
     ],
     "url": "https://gradle.org/"
   },
@@ -339,6 +363,10 @@
       ".config/mise.toml",
       ".config/mise/config.toml"
     ],
+    "lock-files": [
+      "mise.lock",
+      "mise.local.lock"
+    ],
     "url": "https://mise.jdx.dev"
   },
   {
@@ -353,12 +381,19 @@
     "build-files": [
       "flake.nix"
     ],
+    "lock-files": [
+      "flake.lock"
+    ],
     "url": "https://nixos.org/"
   },
   {
     "name": "npm",
     "build-files": [
       "package.json"
+    ],
+    "lock-files": [
+      "package-lock.json",
+      "npm-shrinkwrap.json"
     ],
     "url": "https://www.npmjs.com/"
   },
@@ -367,6 +402,9 @@
     "build-files": [
       "nuget.config",
       "NuGet.config"
+    ],
+    "lock-files": [
+      "packages.lock.json"
     ],
     "url": "https://www.nuget.org"
   },
@@ -385,6 +423,9 @@
     "name": "PDM",
     "build-files": [
       "pyproject.toml"
+    ],
+    "lock-files": [
+      "pdm.lock"
     ],
     "markers": [
       "pdm.lock"
@@ -415,6 +456,9 @@
       ".pnpmfile.mjs",
       ".pnpmfile.cjs"
     ],
+    "lock-files": [
+      "pnpm-lock.yaml"
+    ],
     "url": "https://pnpm.io/"
   },
   {
@@ -428,6 +472,9 @@
     "name": "Poetry",
     "build-files": [
       "pyproject.toml"
+    ],
+    "lock-files": [
+      "poetry.lock"
     ],
     "markers": [
       "poetry.lock"
@@ -461,6 +508,10 @@
     "name": "Ruby Gems",
     "build-files": [
       "Gemfile"
+    ],
+    "lock-files": [
+      "Gemfile.lock",
+      "gems.locked"
     ],
     "url": "https://rubygems.org"
   },
@@ -506,6 +557,9 @@
     "build-files": [
       "*.tf"
     ],
+    "lock-files": [
+      ".terraform.lock.hcl"
+    ],
     "url": "https://www.terraform.io"
   },
   {
@@ -528,6 +582,9 @@
     "build-files": [
       "uv.toml",
       "pyproject.toml"
+    ],
+    "lock-files": [
+      "uv.lock"
     ],
     "markers": [
       "uv.toml",
@@ -572,6 +629,9 @@
     "name": "Yarn",
     "build-files": [
       ".yarnrc.yml"
+    ],
+    "lock-files": [
+      "yarn.lock"
     ],
     "url": "https://yarnpkg.com/"
   }

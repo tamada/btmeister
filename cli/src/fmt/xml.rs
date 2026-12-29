@@ -58,6 +58,12 @@ impl FormatterTrait for Formatter {
             list(&def.build_files, "build-file", &indent),
             escape(&def.url)
         );
+        if !def.lock_files.is_empty() {
+            result += &format!(
+                "        <lock-files>\n{}        </lock-files>\n",
+                list(&def.lock_files, "lock-file", &indent)
+            );
+        }
         if !def.markers.is_empty() {
             result += &format!(
                 "        <markers>\n{}        </markers>\n",

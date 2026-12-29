@@ -39,6 +39,8 @@ Options:
           Specify the definitions of the build tools, instead of all of the default ones.
       --append-defs <DEFS_JSON>
           Specify the additional definitions of the build tools. They override the definitions with the same names.
+      --lock-files
+          Detect the lock files, such as Cargo.lock, in addition to the build files.
   -I, --includes <TOOL_NAME>
           comma separated tool names to include. If start with '@', reads from file.
   -E, --excludes <TOOL_NAME>

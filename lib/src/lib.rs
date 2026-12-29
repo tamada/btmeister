@@ -275,8 +275,8 @@ impl Meister {
             .filter(|def| !def.markers.is_empty() || !def.contents.is_empty())
             .collect::<Vec<_>>();
         Ok(Self {
-            tools: build_tools(defs.defs)?,
-            others: build_tools(others)?,
+            tools: build_tools(defs.defs, defs.lock_files)?,
+            others: build_tools(others, defs.lock_files)?,
             skips: SkipDirs::new(skips),
             its: its2,
         })
@@ -535,10 +535,10 @@ fn build_matcher_impl(filename: String) -> Result<Box<dyn Matcher>> {
     }
 }
 
-fn build_matcher(def: BuildToolDef) -> Result<MultipleMatcher> {
+fn build_matcher(def: &BuildToolDef, lock_files: bool) -> Result<MultipleMatcher> {
     let mut matchers = vec![];
     let mut errs = vec![];
-    for file in def.build_files.iter() {
+    for file in def.files(lock_files) {
         match build_matcher_impl(file.clone()) {
             Ok(m) => matchers.push(m),
             Err(e) => errs.push(e),
@@ -593,11 +593,11 @@ fn build_contents(def: &BuildToolDef) -> Result<HashMap<String, RegexSet>> {
     def.contents.iter().map(build).collect()
 }
 
-fn build_tools(defs: Vec<BuildToolDef>) -> Result<Vec<Tool>> {
+fn build_tools(defs: Vec<BuildToolDef>, lock_files: bool) -> Result<Vec<Tool>> {
     let mut result = vec![];
     let mut errs = vec![];
     for def in defs {
-        match (build_matcher(def.clone()), build_contents(&def)) {
+        match (build_matcher(&def, lock_files), build_contents(&def)) {
             (Ok(matcher), Ok(contents)) => result.push(Tool {
                 def,
                 matcher,
@@ -1133,7 +1133,7 @@ mod tests {
             vec!["*.rs".to_string()],
             "http://example.com".to_string(),
         );
-        let matcher = build_matcher(def);
+        let matcher = build_matcher(&def, false);
         assert!(matcher.is_ok());
         if let Ok(d) = matcher {
             assert!(d.matches(&PathBuf::from("testdata/file1.rs")));
@@ -1148,7 +1148,7 @@ mod tests {
             vec!["some/dir/*.yaml".to_string()],
             "http://example.com".to_string(),
         );
-        let matcher = build_matcher(def);
+        let matcher = build_matcher(&def, false);
         assert!(matcher.is_ok());
         if let Ok(d) = matcher {
             assert!(!d.matches(&PathBuf::from("hoge.yaml")));
@@ -1164,7 +1164,7 @@ mod tests {
             vec!["Somefile".to_string()],
             "http://example.com".to_string(),
         );
-        let matcher = build_matcher(def);
+        let matcher = build_matcher(&def, false);
         assert!(matcher.is_ok());
         if let Ok(d) = matcher {
             assert!(d.matches(&PathBuf::from("Somefile")));
@@ -1190,6 +1190,51 @@ mod tests {
         assert_eq!(".github", items[0]);
         assert_eq!("workflows", items[1]);
         assert_eq!("*.yml", items[2]);
+    }
+
+    #[test]
+    fn test_lock_files() {
+        let dir = TempDir::new("lock-files");
+        let files = ["Cargo.toml", "Cargo.lock", "sub/yarn.lock", "uv.lock"];
+        files.iter().for_each(|file| dir.write(file));
+        let tar = dir.0.with_extension("tar");
+        write_tar(
+            &tar,
+            &files
+                .map(|file| format!("top/{file}"))
+                .each_ref()
+                .map(|s| s.as_str()),
+        );
+
+        for base in [dir.0.clone(), tar.clone()] {
+            let find = |defs| {
+                let found = Meister::new(defs, vec![]).unwrap().find(base.clone());
+                let mut names = found
+                    .unwrap()
+                    .tools
+                    .iter()
+                    .map(|tool| {
+                        let file = tool.path.file_name().unwrap().to_string_lossy();
+                        format!("{file}: {}", tool.def.name)
+                    })
+                    .collect::<Vec<_>>();
+                names.sort();
+                names
+            };
+            let defs = BuildToolDefs::default();
+            assert_eq!(vec!["Cargo.toml: Cargo"], find(defs));
+            let expected = vec![
+                "Cargo.lock: Cargo",
+                "Cargo.toml: Cargo",
+                "uv.lock: uv",
+                "yarn.lock: Yarn",
+            ];
+            assert_eq!(
+                expected,
+                find(BuildToolDefs::default().include_lock_files())
+            );
+        }
+        std::fs::remove_file(tar).unwrap();
     }
 
     #[test]

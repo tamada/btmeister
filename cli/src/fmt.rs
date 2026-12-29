@@ -31,12 +31,14 @@ pub trait Formatter {
     fn format_files(&self, tools: &BuildTools, first: bool) -> Result<String>;
 }
 
-pub fn build_formatter(format: Format) -> Box<dyn Formatter> {
+/// If `lock_files` is true, the lists of the definitions have the lock files in all formats.
+/// Otherwise, only the formats that can tell them from the build files have them.
+pub fn build_formatter(format: Format, lock_files: bool) -> Box<dyn Formatter> {
     match format {
-        Format::Csv => Box::new(CsvFormatter {}),
-        Format::Default => Box::new(DefaultFormatter {}),
+        Format::Csv => Box::new(CsvFormatter { lock_files }),
+        Format::Default => Box::new(DefaultFormatter { lock_files }),
         Format::Json => Box::new(JsonFormatter {}),
-        Format::Markdown => Box::new(MarkdownFormatter {}),
+        Format::Markdown => Box::new(MarkdownFormatter { lock_files }),
         Format::Xml => Box::new(XmlFormatter {}),
         Format::Yaml => Box::new(YamlFormatter {}),
     }
@@ -89,12 +91,25 @@ mod tests {
 
     #[test]
     fn test_build_formatter() {
-        assert_eq!("csv", build_formatter(Format::Csv).name());
-        assert_eq!("default", build_formatter(Format::Default).name());
-        assert_eq!("json", build_formatter(Format::Json).name());
-        assert_eq!("markdown", build_formatter(Format::Markdown).name());
-        assert_eq!("xml", build_formatter(Format::Xml).name());
-        assert_eq!("yaml", build_formatter(Format::Yaml).name());
+        assert_eq!("csv", build_formatter(Format::Csv, false).name());
+        assert_eq!("default", build_formatter(Format::Default, false).name());
+        assert_eq!("json", build_formatter(Format::Json, false).name());
+        assert_eq!("markdown", build_formatter(Format::Markdown, false).name());
+        assert_eq!("xml", build_formatter(Format::Xml, false).name());
+        assert_eq!("yaml", build_formatter(Format::Yaml, false).name());
+    }
+
+    #[test]
+    fn test_list_lock_files() {
+        let def = fake_build_def().with_lock_files(vec!["Fake.lock".to_string()]);
+        for format in [Format::Csv, Format::Default, Format::Markdown] {
+            for lock_files in [false, true] {
+                let f = build_formatter(format, lock_files);
+                let text = f.format_def(&def, true).unwrap();
+                assert!(text.contains("Fakefile"));
+                assert_eq!(lock_files, text.contains("Fake.lock"), "{text}");
+            }
+        }
     }
 
     #[test]
@@ -153,7 +168,7 @@ mod tests {
                 .collect(),
             warnings: vec![],
         };
-        let f = build_formatter(format);
+        let f = build_formatter(format, false);
         let mut result = f.header_files().map(|h| h + "\n").unwrap_or_default();
         result += &f.format_files(&project(), true).unwrap();
         result += &f.format_files(&project(), false).unwrap();
@@ -162,12 +177,13 @@ mod tests {
 
     /// Formats the definitions whose names, build files, and URLs are the special strings.
     fn format_special_defs(format: Format) -> String {
-        let f = build_formatter(format);
+        let f = build_formatter(format, false);
         let mut lines = f.header_defs().into_iter().collect::<Vec<_>>();
         for (i, s) in SPECIALS.iter().enumerate() {
             let files = vec![s.to_string(), "b".to_string()];
             let contents = [(s.to_string(), vec![s.to_string()])];
             let def = BuildToolDef::new(s.to_string(), files, s.to_string())
+                .with_lock_files(vec![s.to_string()])
                 .with_markers(vec![s.to_string()])
                 .with_contents(contents.into());
             lines.push(f.format_def(&def, i == 0).unwrap());
@@ -190,6 +206,7 @@ mod tests {
             assert_eq!(*s, defs[i]["name"]);
             assert_eq!(*s, defs[i]["build-files"][0]);
             assert_eq!(*s, defs[i]["url"]);
+            assert_eq!(*s, defs[i]["lock-files"][0]);
             assert_eq!(*s, defs[i]["markers"][0]);
             assert_eq!(*s, defs[i]["contents"][s][0]);
         }
@@ -197,7 +214,7 @@ mod tests {
 
     #[test]
     fn test_json_is_available_as_definitions() {
-        let f = build_formatter(Format::Json);
+        let f = build_formatter(Format::Json, false);
         let defs = btmeister::defs::BuildToolDefs::default();
         let mut json = f.header_defs().unwrap();
         for (i, def) in defs.iter().enumerate() {
@@ -226,6 +243,7 @@ mod tests {
             assert_eq!(Some(*s), defs[i]["name"].as_str());
             assert_eq!(Some(*s), defs[i]["build-files"][0].as_str());
             assert_eq!(Some(*s), defs[i]["url"].as_str());
+            assert_eq!(Some(*s), defs[i]["lock-files"][0].as_str());
             assert_eq!(Some(*s), defs[i]["markers"][0].as_str());
             assert_eq!(Some(*s), defs[i]["contents"][*s][0].as_str());
         }
@@ -251,6 +269,7 @@ mod tests {
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "name"));
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "url"));
         assert_eq!(2 * SPECIALS.len(), texts(&defs, "build-file").len());
+        assert_eq!(SPECIALS.to_vec(), texts(&defs, "lock-file"));
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "marker"));
         assert_eq!(SPECIALS.to_vec(), texts(&defs, "pattern"));
         let doc = roxmltree::Document::parse(&defs).unwrap();
@@ -261,7 +280,9 @@ mod tests {
     #[test]
     fn test_xml_without_control_characters() {
         let def = BuildToolDef::new("a\u{7}b".to_string(), vec![], String::new());
-        let xml = build_formatter(Format::Xml).format_def(&def, true).unwrap();
+        let xml = build_formatter(Format::Xml, false)
+            .format_def(&def, true)
+            .unwrap();
         assert!(xml.contains("<name>a\u{fffd}b</name>"));
     }
 

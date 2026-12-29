@@ -3,7 +3,10 @@ use crate::fmt::Formatter as FormatterTrait;
 use btmeister::{BuildTools, MeisterError, Result};
 use std::io::Write;
 
-pub(super) struct Formatter {}
+pub(super) struct Formatter {
+    /// Whether the lock files are listed in the definitions.
+    pub(super) lock_files: bool,
+}
 
 impl FormatterTrait for Formatter {
     #[cfg(test)]
@@ -13,7 +16,8 @@ impl FormatterTrait for Formatter {
     fn format_def(&self, def: &defs::BuildToolDef, _: bool) -> Result<String> {
         let name = &def.name;
         let url = &def.url;
-        let buildfiles = def.build_files.join("\n  - ");
+        let files = def.files(self.lock_files).map(String::as_str);
+        let buildfiles = files.collect::<Vec<_>>().join("\n  - ");
 
         Ok(format!("- [{name}]({url})\n  - {buildfiles}"))
     }
@@ -60,7 +64,7 @@ mod tests {
 
     #[test]
     fn test_format_csv() {
-        let formatter = Formatter {};
+        let formatter = Formatter { lock_files: false };
         let def = crate::fmt::fake_build_def();
         let result = formatter.format_def(&def, false);
         assert!(result.is_ok());
@@ -73,7 +77,7 @@ mod tests {
 
     #[test]
     fn test_format_buildtools() {
-        let formatter = Formatter {};
+        let formatter = Formatter { lock_files: false };
         let tools = crate::fmt::fake_build_tools();
         let result = formatter.format_files(&tools, false);
         assert!(result.is_ok());
