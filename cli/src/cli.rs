@@ -139,6 +139,12 @@ pub(crate) struct DefOpts {
 
     #[arg(
         long,
+        help = "Do not load the user definition file from the configuration directory."
+    )]
+    pub(crate) no_user_defs: bool,
+
+    #[arg(
+        long,
         help = "Detect the lock files, such as Cargo.lock, in addition to the build files."
     )]
     pub(crate) lock_files: bool,

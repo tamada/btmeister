@@ -22,6 +22,7 @@ warn\t''
 info\t''
 debug\t''
 trace\t''"
+complete -c btmeister -l no-user-defs -d 'Do not load the user definition file from the configuration directory.'
 complete -c btmeister -l lock-files -d 'Detect the lock files, such as Cargo.lock, in addition to the build files.'
 complete -c btmeister -s L -l list-defs -d 'Print the build tools\' definition list'
 complete -c btmeister -s h -l help -d 'Print help (see more with \'--help\')'
