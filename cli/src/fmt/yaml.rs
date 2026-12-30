@@ -52,6 +52,10 @@ impl FormatterTrait for Formatter {
             list(&def.build_files, "  "),
             quote(&def.url)
         );
+        if !def.lock_files.is_empty() {
+            result += "\n  lock-files:";
+            result += &list(&def.lock_files, "  ");
+        }
         if !def.markers.is_empty() {
             result += "\n  markers:";
             result += &list(&def.markers, "  ");

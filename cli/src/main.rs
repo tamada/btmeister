@@ -133,6 +133,7 @@ fn perform(opts: cli::Options) -> Result<()> {
     let (input_opts, output_opts, defopts) = (opts.inputs, opts.outputs, opts.defopts);
     #[cfg(debug_assertions)]
     let compopts = opts.compopts;
+    let lock_files = defopts.lock_files;
     let defs = defs_builder::construct(defopts)?;
     if cfg!(debug_assertions) {
         #[cfg(debug_assertions)]
@@ -140,7 +141,7 @@ fn perform(opts: cli::Options) -> Result<()> {
             return gencomp::generate_completions(compopts.dest);
         }
     }
-    let formatter = fmt::build_formatter(output_opts.format);
+    let formatter = fmt::build_formatter(output_opts.format, lock_files);
     if output_opts.list_defs {
         list_defs(defs, formatter)
     } else {

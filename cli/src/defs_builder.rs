@@ -4,7 +4,10 @@ use btmeister::{Filter, Result};
 use crate::cli;
 
 pub fn construct(opts: cli::DefOpts) -> Result<BuildToolDefs> {
-    let defs = defs::construct(opts.definition, opts.append_defs)?;
+    let mut defs = defs::construct(opts.definition, opts.append_defs)?;
+    if opts.lock_files {
+        defs = defs.include_lock_files();
+    }
     let filter = opts.filter.build_filter()?;
     for name in defs.unknown_names(&filter) {
         log::warn!("{name}: no definitions have this name, given to the filter option");

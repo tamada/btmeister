@@ -35,6 +35,7 @@ set edit:completion:arg-completer[btmeister] = {|@words|
             cand --format 'Specify the output format'
             cand -l 'Specify the log level.'
             cand --level 'Specify the log level.'
+            cand --lock-files 'Detect the lock files, such as Cargo.lock, in addition to the build files.'
             cand -L 'Print the build tools'' definition list'
             cand --list-defs 'Print the build tools'' definition list'
             cand -h 'Print help (see more with ''--help'')'

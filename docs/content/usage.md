@@ -19,6 +19,7 @@ Arguments:
 Options:
   -D, --definition <DEFS_JSON>     Specify the definitions of the build tools, instead of all of the default ones.
       --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools. They override the definitions with the same names.
+      --lock-files                 Detect the lock files, such as Cargo.lock, in addition to the build files.
   -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
                                    [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
   -s, --skip-traverse <SKIP_DIRs>  Specify the names or the relative paths of the directories to skip.
@@ -32,6 +33,25 @@ Options:
 ```
 
 The default build tool definitions are available on the [GitHub repository](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json) ([JSON schema](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json.schema)).
+
+### Lock files
+
+Lock files, such as `Cargo.lock`, `package-lock.json`, and `uv.lock`, record the versions of dependencies.
+They are not reported by default, because they do not describe a build. `--lock-files` reports them in addition to the build files.
+It is useful for surveys, since a lock file is sometimes the only sign of the tool in a project.
+
+```sh
+$ btmeister --lock-files ~/github.com/tamada/gibo-wrapper
+/Users/tamada/github.com/tamada/gibo-wrapper
+    Cargo
+        Cargo.lock
+        Cargo.toml
+        build.rs
+    Docker
+        Dockerfile
+```
+
+With this option, `--include-files` and `--exclude-files` accept the names of lock files, and `--list-defs` lists them in all formats.
 
 ### Custom definitions
 

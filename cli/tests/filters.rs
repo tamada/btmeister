@@ -97,3 +97,25 @@ fn test_names_from_file() {
     assert_eq!(vec!["Cargo", "Make"], tools);
     assert!(stderr.is_empty(), "{stderr}");
 }
+
+#[test]
+fn test_lock_files() {
+    let dir = TempDir::new("locks");
+    dir.write("p/Cargo.lock", b"");
+    dir.write("p/yarn.lock", b"");
+    let (code, tools, _) = run(&dir.0, &["p"]);
+    assert_eq!(Some(0), code);
+    assert_eq!(vec!["Cargo", "Make"], tools);
+    let (code, tools, _) = run(&dir.0, &["--lock-files", "p"]);
+    assert_eq!(Some(0), code);
+    assert_eq!(vec!["Cargo", "Cargo", "Make", "Yarn"], tools);
+
+    // The names of the lock files are unknown without the option.
+    let filter = ["--include-files", "yarn.lock", "p"];
+    let (_, tools, stderr) = run(&dir.0, &filter);
+    assert!(tools.is_empty());
+    assert!(stderr.contains("yarn.lock"), "{stderr}");
+    let (_, tools, stderr) = run(&dir.0, &[&["--lock-files"], &filter[..]].concat());
+    assert_eq!(vec!["Yarn"], tools);
+    assert!(stderr.is_empty(), "{stderr}");
+}

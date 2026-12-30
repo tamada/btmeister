@@ -3,7 +3,10 @@ use crate::fmt::Formatter as FormatterTrait;
 use btmeister::{BuildTools, MeisterError, Result};
 use std::io::Write;
 
-pub(super) struct Formatter {}
+pub(super) struct Formatter {
+    /// Whether the lock files are listed in the definitions.
+    pub(super) lock_files: bool,
+}
 
 /// Quotes the field if it has special characters (RFC 4180).
 fn quote(field: &str) -> String {
@@ -23,8 +26,7 @@ impl FormatterTrait for Formatter {
         let name = quote(&def.name);
         let url = quote(&def.url);
         let result = def
-            .build_files
-            .iter()
+            .files(self.lock_files)
             .map(|s| format!("{name},{},{url}", quote(s)))
             .collect::<Vec<String>>()
             .join("\n");
@@ -65,7 +67,7 @@ mod tests {
 
     #[test]
     fn test_format_csv() {
-        let formatter = Formatter {};
+        let formatter = Formatter { lock_files: false };
         let def = crate::fmt::fake_build_def();
         let result = formatter.format_def(&def, false);
         assert!(result.is_ok());
@@ -78,7 +80,7 @@ mod tests {
 
     #[test]
     fn test_format_buildtools() {
-        let formatter = Formatter {};
+        let formatter = Formatter { lock_files: false };
         let tools = crate::fmt::fake_build_tools();
         let result = formatter.format_files(&tools, false);
         assert!(result.is_ok());

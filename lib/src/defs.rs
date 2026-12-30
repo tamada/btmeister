@@ -53,6 +53,9 @@
  *   }
  * ]
  * ```
+ *
+ * The optional item `lock-files` has the names of the files that record the versions of dependencies, such as `pdm.lock`.
+ * They are detected only if [BuildToolDefs::include_lock_files] is called.
  */
 use core::panic;
 use std::collections::{BTreeMap, HashSet};
@@ -75,6 +78,10 @@ pub struct BuildToolDef {
     pub name: String,
     #[serde(rename = "build-files")]
     pub build_files: Vec<String>,
+    /// The names of the files that record the versions of dependencies.
+    /// They are detected only if [BuildToolDefs::include_lock_files] is called.
+    #[serde(default, rename = "lock-files", skip_serializing_if = "Vec::is_empty")]
+    pub lock_files: Vec<String>,
     pub url: String,
     /// The names of the files that show the use of this tool in the directory and its subdirectories.
     /// They are used only if several tools share the name of a build file.
@@ -95,6 +102,9 @@ pub struct BuildToolDefs {
     /// The definitions dropped by the filters.
     #[serde(skip)]
     pub(crate) others: Vec<BuildToolDef>,
+    /// Whether the lock files are detected, too.
+    #[serde(skip)]
+    pub(crate) lock_files: bool,
 }
 
 impl Default for BuildToolDefs {
@@ -134,6 +144,16 @@ impl BuildToolDefs {
         BuildToolDefs {
             defs: defs.into_iter().map(Into::into).collect(),
             others: vec![],
+            lock_files: false,
+        }
+    }
+
+    /// include_lock_files makes the lock files detected in addition to the build files.
+    /// Call this before [BuildToolDefs::filter] to use the names of the lock files in the filter.
+    pub fn include_lock_files(self) -> BuildToolDefs {
+        BuildToolDefs {
+            lock_files: true,
+            ..self
         }
     }
 
@@ -153,10 +173,14 @@ impl BuildToolDefs {
 
     /// Returns the names in the filter that no definitions have. They are probably mistakes.
     pub fn unknown_names<'a>(&self, f: &'a Filter) -> Vec<&'a str> {
-        let (names, matches): (_, fn(&str, &BuildToolDef) -> bool) = match f {
-            Filter::Includes(names) | Filter::Excludes(names) => (names, is_name_of),
-            Filter::IncludeFiles(names) | Filter::ExcludeFiles(names) => (names, is_build_file_of),
+        let (names, is_file) = match f {
+            Filter::Includes(names) | Filter::Excludes(names) => (names, false),
+            Filter::IncludeFiles(names) | Filter::ExcludeFiles(names) => (names, true),
             Filter::None => return vec![],
+        };
+        let matches = |name: &str, def: &BuildToolDef| match is_file {
+            true => is_file_of(name, def, self.lock_files),
+            false => is_name_of(name, def),
         };
         names
             .iter()
@@ -168,11 +192,18 @@ impl BuildToolDefs {
     /// filter selects the build tool definitions by the given filter.
     /// The other definitions are kept only to tell which tool a file belongs to.
     pub fn filter(self, f: Filter) -> BuildToolDefs {
-        let (defs, dropped): (Vec<_>, Vec<_>) =
-            self.defs.into_iter().partition(|def| selects(&f, def));
+        let lock_files = self.lock_files;
+        let (defs, dropped): (Vec<_>, Vec<_>) = self
+            .defs
+            .into_iter()
+            .partition(|def| selects(&f, def, lock_files));
         let mut others = self.others;
         others.extend(dropped);
-        BuildToolDefs { defs, others }
+        BuildToolDefs {
+            defs,
+            others,
+            lock_files,
+        }
     }
 
     /// len returns the number of the build tool definitions.
@@ -238,9 +269,9 @@ impl BuildToolDefs {
 }
 
 /// Returns true if the filter selects the definition.
-fn selects(filter: &Filter, def: &BuildToolDef) -> bool {
+fn selects(filter: &Filter, def: &BuildToolDef, lock_files: bool) -> bool {
     let has_name = |names: &[String]| names.iter().any(|name| is_name_of(name, def));
-    let has_file = |names: &[String]| names.iter().any(|name| is_build_file_of(name, def));
+    let has_file = |names: &[String]| names.iter().any(|name| is_file_of(name, def, lock_files));
     match filter {
         Filter::Includes(names) => has_name(names),
         Filter::Excludes(names) => !has_name(names),
@@ -254,9 +285,9 @@ fn is_name_of(name: &str, def: &BuildToolDef) -> bool {
     name.to_lowercase() == def.name.to_lowercase()
 }
 
-fn is_build_file_of(name: &str, def: &BuildToolDef) -> bool {
+fn is_file_of(name: &str, def: &BuildToolDef, lock_files: bool) -> bool {
     let name = name.to_lowercase();
-    def.build_files.iter().any(|f| f.to_lowercase() == name)
+    def.files(lock_files).any(|f| f.to_lowercase() == name)
 }
 
 impl BuildToolDef {
@@ -265,10 +296,22 @@ impl BuildToolDef {
         BuildToolDef {
             name,
             build_files,
+            lock_files: vec![],
             url,
             markers: vec![],
             contents: BTreeMap::new(),
         }
+    }
+
+    /// with_lock_files sets the lock files of this definition.
+    pub fn with_lock_files(self, lock_files: Vec<String>) -> Self {
+        BuildToolDef { lock_files, ..self }
+    }
+
+    /// files returns the build files, and the lock files if `lock_files` is true.
+    pub fn files(&self, lock_files: bool) -> impl Iterator<Item = &String> + '_ {
+        let locks = self.lock_files.iter().filter(move |_| lock_files);
+        self.build_files.iter().chain(locks)
     }
 
     /// with_markers sets the marker files of this definition.
@@ -354,7 +397,7 @@ mod test {
         for def in BuildToolDefs::default().iter() {
             assert!(!def.build_files.is_empty(), "no build files: {}", def.name);
             let mut found = std::collections::HashSet::new();
-            for file in &def.build_files {
+            for file in def.files(true) {
                 assert!(
                     !file.is_empty() && file.trim() == file,
                     "{}: invalid build file: {file:?}",
@@ -442,6 +485,28 @@ mod test {
             let url = "https://example.com".to_string();
             BuildToolDef::new(name.to_string(), vec![file.to_string()], url)
         }))
+    }
+
+    #[test]
+    fn test_filter_with_lock_files() {
+        let defs = || defs_of(&[("Fake", "Fakefile"), ("Dummy", "Dummyfile")]);
+        let with_locks = || {
+            let mut defs = defs();
+            defs.defs[0].lock_files = vec!["Fake.lock".to_string()];
+            defs
+        };
+        let filter = Filter::include_files(vec!["fake.lock"]);
+        assert_eq!(vec!["fake.lock"], with_locks().unknown_names(&filter));
+        assert!(with_locks().filter(filter.clone()).is_empty());
+
+        let defs = with_locks().include_lock_files();
+        assert!(defs.unknown_names(&filter).is_empty());
+        assert_eq!(vec!["Fake"], names(&defs.filter(filter)));
+
+        let filter = Filter::exclude_files(vec!["Fake.lock"]);
+        assert_eq!(2, with_locks().filter(filter.clone()).len());
+        let defs = with_locks().include_lock_files().filter(filter);
+        assert_eq!(vec!["Dummy"], names(&defs));
     }
 
     #[test]
