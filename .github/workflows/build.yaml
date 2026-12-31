@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   # Check the files without changing them. "just formats" and "just generate" fix the differences.
   check:

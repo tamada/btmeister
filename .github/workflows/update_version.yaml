@@ -5,9 +5,14 @@ on:
     branches: 
       - releases/v*
 
+permissions:
+  contents: read
+
 jobs:
   version_up:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push the branch
 
     steps:
       - name: Git Tag name

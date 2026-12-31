@@ -16,6 +16,9 @@ on:
         required: true
   workflow_dispatch:
 
+# This uses only the token of the GitHub App.
+permissions: {}
+
 jobs:
   notify:
     runs-on: ubuntu-latest
