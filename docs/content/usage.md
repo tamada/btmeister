@@ -34,7 +34,7 @@ Options:
   -V, --version                    Print version
 ```
 
-The default build tool definitions are available on the [GitHub repository](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json) ([JSON schema](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json.schema)).
+The default build tool definitions are available on [this site](https://tamada.github.io/btmeister/api/v1/buildtools/) ([JSON schema](https://tamada.github.io/btmeister/api/v1/schema/)).
 
 ### Lock files
 
@@ -168,7 +168,7 @@ docker run --rm -it -v $PWD:/app quay.io/tama5/btmeister:latest .
 
 The btmeister supports the following build tools.
 
-[//]: # (begin of the generated list: edit assets/buildtools.pkl and run "just generate_defs")
+[//]: # (begin of the generated list: edit lib/assets/buildtools.pkl and run "just generate_defs")
 
 - [Apache Ant](https://ant.apache.org/)
 - [Apache Ivy](https://ant.apache.org/ivy/)

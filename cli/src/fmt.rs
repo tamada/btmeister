@@ -222,7 +222,7 @@ mod tests {
         }
         json += &f.footer_defs().unwrap();
         let original: serde_json::Value =
-            serde_json::from_str(include_str!("../../assets/buildtools.json")).unwrap();
+            serde_json::from_str(include_str!("../../lib/assets/buildtools.json")).unwrap();
         assert_eq!(
             original,
             serde_json::from_str::<serde_json::Value>(&json).unwrap()

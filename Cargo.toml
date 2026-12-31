@@ -7,8 +7,10 @@ resolver = "3"
 version = "0.8.2"
 edition = "2021"
 authors = [ "Haruaki TAMADA" ]
-license-file = "LICENSE"
+license = "MIT"
 repository = "https://github.com/tamada/btmeister"
 homepage = "https://tamada.github.io/btmeister/"
-readme = "README.md"
-keywords = ["build tools", "task runners", "detection", "utility"]
+keywords = ["build-tools", "task-runners", "detection", "utility"]
+
+[workspace.dependencies]
+btmeister = { path = "lib", version = "0.8.2" }

@@ -34,7 +34,9 @@ jobs:
 
       - name: Update Version
         run: |
-          sed "s/^version = \"[0-9.]*\"$/version = \"${{ steps.vars.outputs.tag }}\"/" Cargo.toml > a
+          # The first one is the version of the workspace, and the second one is that of the library used by the CLI.
+          sed -e "s/^version = \"[0-9.]*\"$/version = \"${{ steps.vars.outputs.tag }}\"/" \
+              -e "/^btmeister = /s/version = \"[0-9.]*\"/version = \"${{ steps.vars.outputs.tag }}\"/" Cargo.toml > a
           mv a Cargo.toml
           # Update only the versions of this workspace in Cargo.lock. The builds fail if they differ.
           cargo update --workspace

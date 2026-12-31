@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const VERSION: &str = include_str!("../../assets/buildtools.version");
+const VERSION: &str = include_str!("../../lib/assets/buildtools.version");
 
 struct ConfigDir(PathBuf);
 
@@ -88,7 +88,7 @@ fn test_downloaded_definitions_are_used_if_newer() {
     dir.write_downloaded("9999-01-01");
     assert_eq!("Downloaded", dir.find(&[]));
     assert_eq!("Cargo", dir.find(&["--no-user-defs"]));
-    let definition = ["--definition", "../assets/buildtools.json"];
+    let definition = ["--definition", "../lib/assets/buildtools.json"];
     assert_eq!("Cargo", dir.find(&definition));
 
     let user = format!("[{}]", def("downloaded", "main.rs"));

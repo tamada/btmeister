@@ -9,8 +9,8 @@
  *
  * An appended definition replaces the existing one with the same name (see [BuildToolDefs::override_with]).
  *
- * The definition file must be a JSON format file ([JSON schema](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json.schema)).
- * The example of the definition file is as follows and the default definition file is [here](https://github.com/tamada/btmeister/blob/main/assets/buildtools.json).
+ * The definition file must be a JSON format file ([JSON schema](https://tamada.github.io/btmeister/api/v1/schema/)).
+ * The example of the definition file is as follows and the default definition file is [here](https://tamada.github.io/btmeister/api/v1/buildtools/).
  *
  * ```json
  * [
@@ -69,7 +69,7 @@ use serde::{Deserialize, Serialize};
 use crate::{Filter, MeisterError, Result};
 
 #[derive(RustEmbed)]
-#[folder = "../assets"]
+#[folder = "assets"]
 struct Asset;
 
 /// BuildToolDef represents a build tool definition.
