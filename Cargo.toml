@@ -4,7 +4,7 @@ members = ["cli", "lib"]
 resolver = "3"
 
 [workspace.package]
-version = "0.8.2"
+version = "0.9.0"
 edition = "2021"
 authors = [ "Haruaki TAMADA" ]
 license = "MIT"
@@ -13,4 +13,4 @@ homepage = "https://tamada.github.io/btmeister/"
 keywords = ["build-tools", "task-runners", "detection", "utility"]
 
 [workspace.dependencies]
-btmeister = { path = "lib", version = "0.8.2" }
+btmeister = { path = "lib", version = "0.9.0" }
