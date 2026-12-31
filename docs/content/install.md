@@ -1,9 +1,9 @@
 ---
-title: ":anchor: Install"
+title: "⚓️ Install"
 date: 2024-06-10
 ---
 
-## :beer: Homebrew
+## 🍺 Homebrew
 
 `btmeister` supports installation via [Homebrew](https://brew.sh/).
 
@@ -13,7 +13,7 @@ date: 2024-06-10
 brew install tamada/tap/btmeister
 ```
 
-## :crab: Cargo
+## 🦀 Cargo
 
 [![crates.io](https://img.shields.io/crates/v/btmeister-cli?logo=rust)](https://crates.io/crates/btmeister-cli)
 
@@ -25,14 +25,14 @@ cargo install --locked btmeister-cli
 
 The library is available as [`btmeister`](https://crates.io/crates/btmeister).
 
-## :muscle: Install yourself
+## 💪 Install yourself
 
-Clone the project from GitHub and compile it like follows.
+Clone the project from GitHub and compile it as follows. It needs [Rust](https://www.rust-lang.org/tools/install).
 
 ```sh
 $ git clone https://github.com/tamada/btmeister.git
 $ cd btmeister
-$ cargo build --release
+$ cargo build --release --locked
 ```
 
-Then, `cargo` build the resultant `btmeister` executable on `target/release` directory.
+The executable is `target/release/btmeister`.

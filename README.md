@@ -12,16 +12,16 @@
 
 Detecting the build tools in use.
 
-![btmeister_logo](https://raw.githubusercontent.com/tamada/btmeister/main/site/static/images/logo.png)
+![btmeister_logo](.github/assets/logo.png)
 
-## :speaking_head: Description
+## 🗣️ Description
 
 This tool aims to detect the build tools in use for the project for surveying the share of the build tools.
 The build tools build a project along with the rules defined in the build files.
 The default names of the build files are fixed for each build tool.
 This tool finds the build files from the specified directories, and identifies the build tools in use.
 
-## :runner: Usage
+## 🏃 Usage
 
 ```sh
 Detecting build tools/task runners in use of the projects
@@ -54,8 +54,7 @@ Options:
       --exclude-files <BUILD_FILE_NAME>
           comma separated build file names to exclude. If start with '@', reads from file.
   -i, --ignore-type <IGNORE_TYPE>
-          Specify the ignore type. [default: default]
-          [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
+          Specify the ignore type. [default: default] [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
   -s, --skip-traverse <SKIP_DIRs>
           Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.
   -L, --list-defs
@@ -75,13 +74,14 @@ Options:
 ```sh
 $ btmeister ~/github.com/tamada/gibo-wrapper
 /home/tamada/github.com/tamada/gibo-wrapper
-    Cargo.toml: Cargo
-    Dockerfile: Docker
-    build.rs: Cargo
-    .github/workflows/publish.yaml: GitHub Actions
-    .github/workflows/docker.yaml: GitHub Actions
-    .github/workflows/versionup.yaml: GitHub Actions
-    .github/workflows/build.yaml: GitHub Actions
+    Cargo
+        Cargo.toml
+        build.rs
+    Docker
+        Dockerfile
+    GitHub Actions
+        .github/workflows/publish.yaml
+        .github/workflows/build.yaml
 $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 [
   {
@@ -104,14 +104,6 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
         "tool-name": "GitHub Actions"
       },
       {
-        "path": ".github/workflows/docker.yaml",
-        "tool-name": "GitHub Actions"
-      },
-      {
-        "path": ".github/workflows/versionup.yaml",
-        "tool-name": "GitHub Actions"
-      },
-      {
         "path": ".github/workflows/build.yaml",
         "tool-name": "GitHub Actions"
       }
@@ -120,7 +112,7 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 ]
 ```
 
-## :whale: Docker
+## 🐳 Docker
 
 [![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 
@@ -133,11 +125,11 @@ docker run --rm -it -v $PWD:/app quay.io/tama5/btmeister:latest .
   * entry point: `/opt/btmeister/btmeister`
   * user: `nonroot`
 
-## :handshake: Contributing
+## 🤝 Contributing
 
 To request or add a build tool, see [CONTRIBUTING.md](https://github.com/tamada/btmeister/blob/main/CONTRIBUTING.md).
 
-## :hammer_and_wrench: Related Tools
+## 🛠️ Related Tools
 
 * [Licensee](https://github.com/licensee/licensee)
   * License detector for the projects.

@@ -5,7 +5,7 @@ VERSION := `grep '^version = ' Cargo.toml | sed 's/version = "\(.*\)"/\1/g'`
 
 # show help message
 @help:
-    echo "Task runner for Gixor {{ VERSION }} with Just"
+    echo "Task runner for btmeister {{ VERSION }} with Just"
     echo "Usage: just <recipe>"
     echo ""
     just --list
@@ -120,7 +120,7 @@ candidates from to:
 site: defs_api
     hugo -s docs
 
-# Build the docker image for gixor
+# Build the docker image for btmeister
 docker:
     docker build -t quay.io/tama5/btmeister:latest -t quay.io/tama5/btmeister:{{VERSION}} .
 
