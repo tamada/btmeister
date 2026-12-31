@@ -57,6 +57,33 @@ jobs:
           test "$(ls dist/*.tar.gz | wc -l)" -eq 5
           gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes-file ".github/release-notes/$TAG.md" dist/*.tar.gz
 
+  # crates.io trusts this workflow (Trusted Publishing), so no secret is needed.
+  crates:
+    runs-on: ubuntu-latest
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Setup Rust
+        run: |
+          rustup update stable
+          rustup default stable
+
+      - name: Log in to crates.io
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish the crates
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --workspace --locked
+
   # binaries.yaml built the site, and the packages have the same one.
   site:
     runs-on: ubuntu-latest
