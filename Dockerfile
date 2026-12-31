@@ -1,4 +1,4 @@
-FROM rust:1-alpine3.20 AS builder
+FROM rust:1-alpine3.25@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS builder
 
 RUN apk --no-cache add musl-dev
 
@@ -8,7 +8,7 @@ COPY . /app
 RUN    cargo build --locked --release \
     && strip target/release/btmeister-cli -o btmeister
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 USER nonroot
 
 ARG VERSION=0.8.2
