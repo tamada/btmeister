@@ -58,7 +58,7 @@ jobs:
           cp -r target/llvm-cov/html/* docs/static/coverage/
           just site
 
-      # publish.yaml deploys this artifact.
+      # The packages have this site, and publish_defs.yaml deploys it from the package.
       - name: Keep the site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
