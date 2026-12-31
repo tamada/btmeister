@@ -1,0 +1,32 @@
+# Regular updates of the dependencies. Dependabot also updates the hashes of the actions and the images.
+version: 2
+updates:
+  # A major update can break the build, so it gets its own pull request.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      cargo:
+        update-types:
+          - minor
+          - patch
+
+  # Update all actions at once. Some of them, such as upload-artifact and download-artifact, work in pairs.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      docker:
+        patterns:
+          - "*"
