@@ -217,6 +217,14 @@
     "url": "https://flit.pypa.io/"
   },
   {
+    "name": "Forgejo Actions",
+    "build-files": [
+      ".forgejo/workflows/*.yml",
+      ".forgejo/workflows/*.yaml"
+    ],
+    "url": "https://forgejo.org/docs/latest/user/actions/"
+  },
+  {
     "name": "GitHub Actions",
     "build-files": [
       ".github/workflows/*.yml",
@@ -230,6 +238,14 @@
       "go.mod"
     ],
     "url": "https://golang.org/"
+  },
+  {
+    "name": "Gitea Actions",
+    "build-files": [
+      ".gitea/workflows/*.yml",
+      ".gitea/workflows/*.yaml"
+    ],
+    "url": "https://docs.gitea.com/usage/actions/overview"
   },
   {
     "name": "GitLab CI/CD",
