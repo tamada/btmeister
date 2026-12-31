@@ -1,4 +1,4 @@
-// Change the version in buildtools.version, too. Then, the definitions are published when they are merged into main.
+// Run "just generate" after a change. The definitions are published when they are merged into main.
 class BuildToolDef {
   name = string
   `build-files`: Listing<String>
@@ -58,7 +58,9 @@ buildtools = new Listing<BuildToolDef> {
     name = "Babel"
     `build-files` = new {
       "babel.config.js"
+      "babel.config.json"
       ".babelrc.json"
+      ".babelrc"
     }
     url = "https://babeljs.io/"
   }
@@ -168,8 +170,12 @@ buildtools = new Listing<BuildToolDef> {
     `build-files` = new {
       "docker-compose.yml"
       "docker-compose.yaml"
+      "docker-compose.override.yml"
+      "docker-compose.override.yaml"
       "compose.yml"
       "compose.yaml"
+      "compose.override.yml"
+      "compose.override.yaml"
     }
     url = "https://docs.docker.com/compose/"
   }
@@ -215,7 +221,10 @@ buildtools = new Listing<BuildToolDef> {
   }
   new {
     name = "GitLab CI/CD"
-    `build-files` = new { ".gitlab-ci.yml" }
+    `build-files` = new {
+      ".gitlab-ci.yml"
+      ".gitlab-ci.yaml"
+    }
     url = "https://docs.gitlab.com/ee/ci/"
   }
   new {
@@ -325,13 +334,22 @@ buildtools = new Listing<BuildToolDef> {
     name = "mise"
     `build-files` = new {
       "mise.toml"
+      "mise.*.toml"
       "mise.local.toml"
       ".mise.toml"
+      ".mise.*.toml"
       ".mise.local.toml"
       "mise/config.toml"
+      "mise/config.*.toml"
+      "mise/conf.d/*.toml"
       ".mise/config.toml"
+      ".mise/config.*.toml"
+      ".mise/conf.d/*.toml"
       ".config/mise.toml"
+      ".config/mise.*.toml"
       ".config/mise/config.toml"
+      ".config/mise/config.*.toml"
+      ".config/mise/conf.d/*.toml"
     }
     `lock-files` = new {
       "mise.lock"
@@ -599,4 +617,3 @@ buildtools = new Listing<BuildToolDef> {
 output {
   value = buildtools
 }
-

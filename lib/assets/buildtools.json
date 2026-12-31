@@ -47,7 +47,9 @@
     "name": "Babel",
     "build-files": [
       "babel.config.js",
-      ".babelrc.json"
+      "babel.config.json",
+      ".babelrc.json",
+      ".babelrc"
     ],
     "url": "https://babeljs.io/"
   },
@@ -178,8 +180,12 @@
     "build-files": [
       "docker-compose.yml",
       "docker-compose.yaml",
+      "docker-compose.override.yml",
+      "docker-compose.override.yaml",
       "compose.yml",
-      "compose.yaml"
+      "compose.yaml",
+      "compose.override.yml",
+      "compose.override.yaml"
     ],
     "url": "https://docs.docker.com/compose/"
   },
@@ -228,7 +234,8 @@
   {
     "name": "GitLab CI/CD",
     "build-files": [
-      ".gitlab-ci.yml"
+      ".gitlab-ci.yml",
+      ".gitlab-ci.yaml"
     ],
     "url": "https://docs.gitlab.com/ee/ci/"
   },
@@ -355,13 +362,22 @@
     "name": "mise",
     "build-files": [
       "mise.toml",
+      "mise.*.toml",
       "mise.local.toml",
       ".mise.toml",
+      ".mise.*.toml",
       ".mise.local.toml",
       "mise/config.toml",
+      "mise/config.*.toml",
+      "mise/conf.d/*.toml",
       ".mise/config.toml",
+      ".mise/config.*.toml",
+      ".mise/conf.d/*.toml",
       ".config/mise.toml",
-      ".config/mise/config.toml"
+      ".config/mise.*.toml",
+      ".config/mise/config.toml",
+      ".config/mise/config.*.toml",
+      ".config/mise/conf.d/*.toml"
     ],
     "lock-files": [
       "mise.lock",
