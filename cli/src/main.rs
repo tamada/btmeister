@@ -260,10 +260,16 @@ mod tests {
     #[test]
     fn test_success() {
         let r = rust_main(
-            ["btmeister", "../testdata/fibonacci", "--format", "json"]
-                .iter()
-                .map(|s| s.to_string())
-                .collect(),
+            [
+                "btmeister",
+                "--no-user-defs",
+                "../testdata/fibonacci",
+                "--format",
+                "json",
+            ]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
         );
         assert!(r.is_ok());
     }
@@ -273,6 +279,7 @@ mod tests {
         let r = rust_main(
             [
                 "btmeister",
+                "--no-user-defs",
                 "../testdata/fibonacci",
                 "--list-defs",
                 "--format",
@@ -288,7 +295,7 @@ mod tests {
     #[test]
     fn test_project_not_found() {
         let r = rust_main(
-            ["btmeister", "unknown/project"]
+            ["btmeister", "--no-user-defs", "unknown/project"]
                 .iter()
                 .map(|s| s.to_string())
                 .collect(),
@@ -302,6 +309,7 @@ mod tests {
         let r = rust_main(
             [
                 "btmeister",
+                "--no-user-defs",
                 "--generate-completion-files",
                 "--completion-out-dir",
                 "testgencomp",

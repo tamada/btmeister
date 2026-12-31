@@ -23,7 +23,7 @@ _btmeister() {
 
     case "${cmd}" in
         btmeister)
-            opts="-D -I -E -i -s -L -f -l -h -V --definition --append-defs --lock-files --includes --excludes --include-files --exclude-files --ignore-type --skip-traverse --list-defs --format --level --help --version"
+            opts="-D -I -E -i -s -L -f -l -h -V --definition --append-defs --no-user-defs --lock-files --includes --excludes --include-files --exclude-files --ignore-type --skip-traverse --list-defs --format --level --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

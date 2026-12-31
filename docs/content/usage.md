@@ -19,6 +19,7 @@ Arguments:
 Options:
   -D, --definition <DEFS_JSON>     Specify the definitions of the build tools, instead of all of the default ones.
       --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools. They override the definitions with the same names.
+      --no-user-defs               Do not load the user definition file from the configuration directory.
       --lock-files                 Detect the lock files, such as Cargo.lock, in addition to the build files.
   -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
                                    [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
@@ -79,7 +80,14 @@ For example, the following file changes the build files of Make, and adds a new 
 ]
 ```
 
-`--append-defs my.json --list-defs` shows the definitions in use, and `--level info` shows which ones are overridden.
+`--append-defs my.json --list-defs` shows the definitions in use, and `--level info` shows which ones are loaded and overridden.
+
+When `--definition` is not specified, btmeister also loads the user definition file automatically if it exists, before `--append-defs` (so `--append-defs` overrides the user file, and the user file overrides the built-in definitions).
+
+- Linux / macOS: `$XDG_CONFIG_HOME/btmeister/buildtools.json` (defaults to `~/.config/btmeister/buildtools.json` if `XDG_CONFIG_HOME` is unset or not an absolute path)
+- Windows: `%APPDATA%\btmeister\buildtools.json`
+
+Pass `--no-user-defs` to disable loading the user definition file.
 
 ### Sample Output
 

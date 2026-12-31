@@ -30,7 +30,7 @@ fn run(dir: &Path, args: &[&str]) -> (Option<i32>, Vec<String>, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
         .current_dir(dir)
         .env_remove("RUST_LOG")
-        .args(["--format", "csv"])
+        .args(["--no-user-defs", "--format", "csv"])
         .args(args)
         .output()
         .unwrap();

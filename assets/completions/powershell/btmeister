@@ -38,6 +38,7 @@ Register-ArgumentCompleter -Native -CommandName 'btmeister' -ScriptBlock {
             [CompletionResult]::new('--format', '--format', [CompletionResultType]::ParameterName, 'Specify the output format')
             [CompletionResult]::new('-l', '-l', [CompletionResultType]::ParameterName, 'Specify the log level.')
             [CompletionResult]::new('--level', '--level', [CompletionResultType]::ParameterName, 'Specify the log level.')
+            [CompletionResult]::new('--no-user-defs', '--no-user-defs', [CompletionResultType]::ParameterName, 'Do not load the user definition file from the configuration directory.')
             [CompletionResult]::new('--lock-files', '--lock-files', [CompletionResultType]::ParameterName, 'Detect the lock files, such as Cargo.lock, in addition to the build files.')
             [CompletionResult]::new('-L', '-L ', [CompletionResultType]::ParameterName, 'Print the build tools'' definition list')
             [CompletionResult]::new('--list-defs', '--list-defs', [CompletionResultType]::ParameterName, 'Print the build tools'' definition list')

@@ -2,6 +2,7 @@ use std::process::{Command, Output};
 
 fn btmeister(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+        .arg("--no-user-defs")
         .args(args)
         .output()
         .unwrap()

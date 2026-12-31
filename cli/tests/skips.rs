@@ -12,7 +12,7 @@ fn test_skip_traverse() {
     let find = |args: &[&str]| {
         let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
             .args(args)
-            .args(["--format", "csv"])
+            .args(["--no-user-defs", "--format", "csv"])
             .arg(&dir)
             .output()
             .unwrap();

@@ -27,7 +27,13 @@ impl TempDir {
         let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
             .current_dir(&self.0)
             .env_remove("RUST_LOG")
-            .args(["--format", "csv", "--append-defs", "defs.json"])
+            .args([
+                "--no-user-defs",
+                "--format",
+                "csv",
+                "--append-defs",
+                "defs.json",
+            ])
             .args(args)
             .arg("p")
             .output()
@@ -81,5 +87,50 @@ fn test_same_name_twice_is_error() {
     let (code, tools, stderr) = dir.run(&[("Make", "a"), ("make", "b")], &[]);
     assert_eq!(Some(1), code);
     assert!(tools.is_empty());
+    assert!(stderr.contains("defs.json"), "{stderr}");
     assert!(stderr.contains("make: defined more than once"), "{stderr}");
+}
+
+#[test]
+fn test_broken_append_defs_shows_path() {
+    let dir = TempDir::new("broken-append", &["Makefile"]);
+    std::fs::write(dir.0.join("broken.json"), "{not valid json").unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+        .current_dir(&dir.0)
+        .env_remove("RUST_LOG")
+        .args([
+            "--no-user-defs",
+            "--format",
+            "csv",
+            "--append-defs",
+            "broken.json",
+            "p",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(Some(1), output.status.code());
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("parse error:"), "{stderr}");
+    assert!(stderr.contains("broken.json"), "{stderr}");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+        .current_dir(&dir.0)
+        .env_remove("RUST_LOG")
+        .args([
+            "--no-user-defs",
+            "--format",
+            "csv",
+            "--append-defs",
+            "missing.json",
+            "p",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(Some(1), output.status.code());
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("io error:"), "{stderr}");
+    assert!(stderr.contains("missing.json"), "{stderr}");
 }
