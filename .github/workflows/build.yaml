@@ -1,8 +1,12 @@
 name: build_products
 on:
   push:
-    branches: 
-      - "**"
+    branches:
+      - main
+  # This also covers forks. Pushes to them do not run workflows in this repository.
+  pull_request:
+    branches:
+      - main
 
 jobs:
   # Check the files without changing them. "just formats" and "just generate" fix the differences.
@@ -83,6 +87,8 @@ jobs:
       - name: Send Coverage to Coveralls
         uses: coverallsapp/github-action@master
         if: matrix.os == 'ubuntu-latest'
+        # A problem of the service must not hide the results of the tests.
+        continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path-to-lcov: coverage.lcov
