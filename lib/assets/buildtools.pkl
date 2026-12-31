@@ -205,6 +205,14 @@ buildtools = new Listing<BuildToolDef> {
     url = "https://flit.pypa.io/"
   }
   new {
+    name = "Forgejo Actions"
+    `build-files` = new {
+      ".forgejo/workflows/*.yml"
+      ".forgejo/workflows/*.yaml"
+    }
+    url = "https://forgejo.org/docs/latest/user/actions/"
+  }
+  new {
     name = "GitHub Actions"
     `build-files` = new {
       ".github/workflows/*.yml"
@@ -218,6 +226,14 @@ buildtools = new Listing<BuildToolDef> {
       "go.mod"
     }
     url = "https://golang.org/"
+  }
+  new {
+    name = "Gitea Actions"
+    `build-files` = new {
+      ".gitea/workflows/*.yml"
+      ".gitea/workflows/*.yaml"
+    }
+    url = "https://docs.gitea.com/usage/actions/overview"
   }
   new {
     name = "GitLab CI/CD"
