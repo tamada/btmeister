@@ -8,6 +8,9 @@ Please report vulnerabilities privately, as described in the [security policy](S
 Use [this form](https://github.com/tamada/btmeister/issues/new?template=build-tool.yml). You do not need to write any code.
 If you can edit the definitions yourself, open a pull request as described below. No issue is needed before it.
 
+Every month, a workflow also opens an issue with the file names newly added to [SchemaStore](https://www.schemastore.org/), as candidates.
+A person decides which ones to define. Tools with files in other formats than JSON, YAML, and TOML are rarely in it, so requests are still needed.
+
 ### What is accepted
 
 btmeister is for surveying which build tools are in use. A tool is accepted if all of the following are true.

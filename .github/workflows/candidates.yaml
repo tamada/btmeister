@@ -1,0 +1,54 @@
+name: find_candidates
+
+# List the file names added to SchemaStore in a month in an issue. A person decides which ones to define.
+# Each name is listed only in the month when it was added, so there is no need to record the rejected ones.
+on:
+  schedule:
+    - cron: "23 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "The month to check, such as 2026-12 (default: the last month)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install just
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: just
+
+      - name: Create an issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MONTH: ${{ inputs.month }}
+        run: |
+          if [[ -z "$MONTH" ]]; then
+            MONTH=$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)
+          fi
+          from=$(date -d "$MONTH-01" +%Y-%m-%d)
+          to=$(date -d "$from +1 month" +%Y-%m-%d)
+          just candidates "$from" "$to" > candidates.md
+          if [[ ! -s candidates.md ]]; then
+            echo "No candidates from $from to $to"
+            exit 0
+          fi
+          {
+            echo "These file names were added to [SchemaStore](https://www.schemastore.org/) from $from to $to. Most of them are not of build tools."
+            echo "Add the ones that meet [the criteria](https://github.com/$GITHUB_REPOSITORY/blob/main/CONTRIBUTING.md#what-is-accepted), and close this issue. The rest will not be listed again."
+            echo
+            cat candidates.md
+          } > body.md
+          gh issue create --title "Candidates for new build tools: ${from%-01}" --body-file body.md
