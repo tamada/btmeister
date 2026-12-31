@@ -84,8 +84,7 @@ For example, the following file changes the build files of Make, and adds a new 
 
 When `--definition` is not specified, btmeister also loads the user definition file automatically if it exists, before `--append-defs` (so `--append-defs` overrides the user file, and the user file overrides the built-in definitions).
 
-- Linux / Unix: `$XDG_CONFIG_HOME/btmeister/buildtools.json` (defaults to `~/.config/btmeister/buildtools.json`)
-- macOS: `$XDG_CONFIG_HOME/btmeister/buildtools.json` if `XDG_CONFIG_HOME` is set, otherwise `~/Library/Application Support/btmeister/buildtools.json`
+- Linux / macOS: `$XDG_CONFIG_HOME/btmeister/buildtools.json` (defaults to `~/.config/btmeister/buildtools.json` if `XDG_CONFIG_HOME` is unset or not an absolute path)
 - Windows: `%APPDATA%\btmeister\buildtools.json`
 
 Pass `--no-user-defs` to disable loading the user definition file.

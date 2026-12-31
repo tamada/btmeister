@@ -8,18 +8,14 @@ use crate::cli;
 
 /// Returns the user configuration directory path for `buildtools.json`.
 ///
-/// - When `XDG_CONFIG_HOME` is set and non-empty (on non-Windows): `$XDG_CONFIG_HOME/btmeister/buildtools.json`
-/// - On macOS: `~/Library/Application Support/btmeister/buildtools.json`
-/// - On other Unix platforms: `~/.config/btmeister/buildtools.json`
+/// - On Unix (including macOS): `$XDG_CONFIG_HOME/btmeister/buildtools.json` when
+///   `XDG_CONFIG_HOME` is set to an absolute path, otherwise `~/.config/btmeister/buildtools.json`
 /// - On Windows: `%APPDATA%\btmeister\buildtools.json` (or `%USERPROFILE%\AppData\Roaming\btmeister\buildtools.json`)
 fn user_defs_path() -> Option<PathBuf> {
-    user_defs_path_with(cfg!(target_os = "macos"), cfg!(windows), |key| {
-        std::env::var_os(key)
-    })
+    user_defs_path_with(cfg!(windows), |key| std::env::var_os(key))
 }
 
 fn user_defs_path_with(
-    is_macos: bool,
     is_windows: bool,
     get_env: impl Fn(&str) -> Option<OsString>,
 ) -> Option<PathBuf> {
@@ -31,14 +27,26 @@ fn user_defs_path_with(
     let config_dir = if is_windows {
         env_path("APPDATA")
             .or_else(|| env_path("USERPROFILE").map(|home| home.join("AppData").join("Roaming")))
-    } else if let Some(xdg) = env_path("XDG_CONFIG_HOME") {
-        Some(xdg)
-    } else if is_macos {
-        env_path("HOME").map(|home| home.join("Library").join("Application Support"))
     } else {
-        env_path("HOME").map(|home| home.join(".config"))
+        env_path("XDG_CONFIG_HOME")
+            .filter(|path| path.is_absolute())
+            .or_else(|| env_path("HOME").map(|home| home.join(".config")))
     };
     config_dir.map(|dir| dir.join("btmeister").join("buildtools.json"))
+}
+
+fn with_path(path: &Path, err: MeisterError) -> MeisterError {
+    let prefix = path.display();
+    match err {
+        MeisterError::IO(e) => {
+            MeisterError::IO(std::io::Error::new(e.kind(), format!("{prefix}: {e}")))
+        }
+        MeisterError::Json(e) => {
+            MeisterError::Json(serde::de::Error::custom(format!("{prefix}: {e}")))
+        }
+        MeisterError::Fatal(m) => MeisterError::Fatal(format!("{prefix}: {m}")),
+        other => other,
+    }
 }
 
 fn override_from_file(
@@ -51,6 +59,7 @@ fn override_from_file(
         Ok(additional_defs) => {
             log::info!("load {kind} definition from {:?}", path.to_string_lossy());
             defs.override_with(additional_defs)
+                .map_err(|e| with_path(path, e))
         }
         Err(MeisterError::IO(e)) if ignore_missing && e.kind() == std::io::ErrorKind::NotFound => {
             log::debug!(
@@ -59,13 +68,16 @@ fn override_from_file(
             );
             Ok(())
         }
-        Err(e) => Err(e),
+        Err(e) => Err(with_path(path, e)),
     }
 }
 
 pub fn construct(opts: cli::DefOpts) -> Result<BuildToolDefs> {
     let custom_defs = opts.definition.is_some();
-    let mut defs = defs::construct(opts.definition, None)?;
+    let mut defs = match opts.definition {
+        Some(path) => defs::construct(Some(path.clone()), None).map_err(|e| with_path(&path, e))?,
+        None => defs::construct(None, None)?,
+    };
     if !custom_defs && !opts.no_user_defs {
         if let Some(user_path) = user_defs_path() {
             override_from_file(&mut defs, &user_path, "user", true)?;
@@ -135,9 +147,10 @@ mod tests {
         }
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn test_user_defs_path_unix() {
-        let path = user_defs_path_with(false, false, env_lookup(&[("HOME", "/home/alice")]));
+        let path = user_defs_path_with(false, env_lookup(&[("HOME", "/home/alice")]));
         assert_eq!(
             Some(PathBuf::from(
                 "/home/alice/.config/btmeister/buildtools.json"
@@ -146,7 +159,6 @@ mod tests {
         );
 
         let path = user_defs_path_with(
-            false,
             false,
             env_lookup(&[("HOME", "/home/alice"), ("XDG_CONFIG_HOME", "/tmp/xdg")]),
         );
@@ -157,7 +169,6 @@ mod tests {
 
         let path = user_defs_path_with(
             false,
-            false,
             env_lookup(&[("HOME", "/home/alice"), ("XDG_CONFIG_HOME", "")]),
         );
         assert_eq!(
@@ -166,16 +177,34 @@ mod tests {
             )),
             path
         );
+
+        let path = user_defs_path_with(
+            false,
+            env_lookup(&[("HOME", "/home/alice"), ("XDG_CONFIG_HOME", "relative/xdg")]),
+        );
+        assert_eq!(
+            Some(PathBuf::from(
+                "/home/alice/.config/btmeister/buildtools.json"
+            )),
+            path
+        );
+
+        assert_eq!(
+            None,
+            user_defs_path_with(false, env_lookup(&[("XDG_CONFIG_HOME", "relative/xdg")]))
+        );
+        assert_eq!(None, user_defs_path_with(false, env_lookup(&[])));
     }
 
     #[test]
-    fn test_user_defs_path_macos() {
-        let path = user_defs_path_with(true, false, env_lookup(&[("HOME", "/Users/alice")]));
+    fn test_user_defs_path_windows() {
+        let path = user_defs_path_with(
+            true,
+            env_lookup(&[("APPDATA", "/Users/alice/AppData/Roaming")]),
+        );
         assert_eq!(
             Some(
-                PathBuf::from("/Users/alice")
-                    .join("Library")
-                    .join("Application Support")
+                PathBuf::from("/Users/alice/AppData/Roaming")
                     .join("btmeister")
                     .join("buildtools.json")
             ),
@@ -183,32 +212,6 @@ mod tests {
         );
 
         let path = user_defs_path_with(
-            true,
-            false,
-            env_lookup(&[("HOME", "/Users/alice"), ("XDG_CONFIG_HOME", "/tmp/xdg")]),
-        );
-        assert_eq!(
-            Some(PathBuf::from("/tmp/xdg/btmeister/buildtools.json")),
-            path
-        );
-    }
-
-    #[test]
-    fn test_user_defs_path_windows() {
-        let path = user_defs_path_with(
-            false,
-            true,
-            env_lookup(&[("APPDATA", "/Users/alice/AppData/Roaming")]),
-        );
-        assert_eq!(
-            Some(PathBuf::from(
-                "/Users/alice/AppData/Roaming/btmeister/buildtools.json"
-            )),
-            path
-        );
-
-        let path = user_defs_path_with(
-            false,
             true,
             env_lookup(&[("APPDATA", ""), ("USERPROFILE", "/Users/alice")]),
         );
@@ -223,6 +226,6 @@ mod tests {
             path
         );
 
-        assert_eq!(None, user_defs_path_with(false, true, env_lookup(&[])));
+        assert_eq!(None, user_defs_path_with(true, env_lookup(&[])));
     }
 }
