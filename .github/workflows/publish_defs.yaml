@@ -1,5 +1,5 @@
-# Publish the build tool definitions without releasing btmeister.
-# The documents of the site stay the same as those of the latest release.
+# Publish the site with the documents of the latest release and the build tool definitions on main.
+# This runs when the definitions change, and publish.yaml starts it after a release.
 name: publish_definitions
 on:
   push:
