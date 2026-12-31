@@ -133,6 +133,10 @@ docker run --rm -it -v $PWD:/app quay.io/tama5/btmeister:latest .
   * entry point: `/opt/btmeister/btmeister`
   * user: `nonroot`
 
+## :handshake: Contributing
+
+To request or add a build tool, see [CONTRIBUTING.md](https://github.com/tamada/btmeister/blob/main/CONTRIBUTING.md).
+
 ## :hammer_and_wrench: Related Tools
 
 * [Licensee](https://github.com/licensee/licensee)
