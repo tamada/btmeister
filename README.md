@@ -26,7 +26,7 @@ This tool finds the build files from the specified directories, and identifies t
 ```sh
 Detecting build tools/task runners in use of the projects
 
-Usage: btmeister-cli [OPTIONS] [PROJECTs]...
+Usage: btmeister [OPTIONS] [PROJECTs]...
 
 Arguments:
   [PROJECTs]...  The target project paths. If "-" was given, reads from stdin.

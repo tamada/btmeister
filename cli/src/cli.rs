@@ -17,7 +17,7 @@ static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
 });
 
 #[derive(Parser, Debug)]
-#[clap(author, version, long_version = LONG_VERSION.as_str(), about, arg_required_else_help = true)]
+#[clap(name = "btmeister", author, version, long_version = LONG_VERSION.as_str(), about, arg_required_else_help = true)]
 pub(crate) struct Options {
     #[clap(flatten)]
     pub(crate) defopts: DefOpts,

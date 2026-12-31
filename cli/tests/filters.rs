@@ -27,7 +27,7 @@ impl Drop for TempDir {
 
 /// Runs the command, and returns the exit code, the names of the tools, and the messages.
 fn run(dir: &Path, args: &[&str]) -> (Option<i32>, Vec<String>, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+    let output = Command::new(env!("CARGO_BIN_EXE_btmeister"))
         .current_dir(dir)
         .env_remove("RUST_LOG")
         .args(["--no-user-defs", "--format", "csv"])

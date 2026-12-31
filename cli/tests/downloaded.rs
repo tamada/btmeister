@@ -27,7 +27,7 @@ impl ConfigDir {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+        Command::new(env!("CARGO_BIN_EXE_btmeister"))
             .env_remove("RUST_LOG")
             .env("XDG_CONFIG_HOME", &self.0)
             .env("APPDATA", &self.0)
@@ -63,7 +63,7 @@ fn def(name: &str, file: &str) -> String {
 #[test]
 fn test_version_shows_definitions_in_use() {
     let dir = ConfigDir::new("version");
-    let first = format!("btmeister-cli {}\n", env!("CARGO_PKG_VERSION"));
+    let first = format!("btmeister {}\n", env!("CARGO_PKG_VERSION"));
     let built_in = format!("{first}definitions {} (built-in)\n", VERSION.trim());
     assert_eq!(first, dir.stdout(&["-V"]));
     assert_eq!(built_in, dir.stdout(&["--version"]));

@@ -129,7 +129,7 @@ jobs:
           mkdir -p "dist/$PACKAGE/docs"
           tar xf artifact.tar -C "dist/$PACKAGE/docs"
           cp -R README.md LICENSE assets "dist/$PACKAGE"
-          cp "target/$TARGET/release/btmeister-cli$EXT" "dist/$PACKAGE/btmeister$EXT"
+          cp "target/$TARGET/release/btmeister$EXT" "dist/$PACKAGE/btmeister$EXT"
           tar cfz "$ASSET" -C dist "$PACKAGE"
 
       # Try the packaged file itself. The archives exercise the bundled C libraries.
