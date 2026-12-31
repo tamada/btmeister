@@ -20,14 +20,15 @@ jobs:
       PKL_SHA256: bbed52ae778a1b403a919e68587862149bdd4b6b6bbb869df4c92aa30bfb2dce
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
       - name: Install just
-        uses: taiki-e/install-action@just
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: just
 
       - name: Install pkl
         run: |
@@ -68,14 +69,15 @@ jobs:
           - windows-latest
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component llvm-tools-preview
 
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@cargo-llvm-cov
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-llvm-cov
 
       - name: Build and test
         run: |
@@ -88,11 +90,11 @@ jobs:
           cargo llvm-cov --locked --lcov --output-path coverage.lcov
 
       - name: Send Coverage to Coveralls
-        uses: coverallsapp/github-action@master
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         if: matrix.os == 'ubuntu-latest'
         # A problem of the service must not hide the results of the tests.
         continue-on-error: true
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-lcov: coverage.lcov
+          file: coverage.lcov
           
