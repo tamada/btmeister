@@ -32,9 +32,10 @@ generate: generate_defs completions
 # Regenerate all files derived from lib/assets/buildtools.pkl
 generate_defs: pkl2json defs2md
 
-# Convert the build tool definition file (pkl) into the JSON file
+# Convert the build tool definition file (pkl) into the JSON file. If it changes, the version becomes the date of today.
 pkl2json:
     pkl eval -f json -o lib/assets/buildtools.json lib/assets/buildtools.pkl
+    git diff --quiet HEAD -- lib/assets/buildtools.json || date +%Y-%m-%d > lib/assets/buildtools.version
 
 # Update the list of the supported build tools in the document
 defs2md: pkl2json
@@ -71,16 +72,13 @@ defs_api:
     mkdir -p "$api/buildtools/$current" "$api/versions" "$api/schema"
     cp lib/assets/buildtools.json "$api/buildtools/$current/index.json"
     cp lib/assets/buildtools.json.schema "$api/schema/index.json"
-    commits=$(git log --first-parent --format=%h origin/main -- lib/assets/buildtools.version)
+    # From the newest one. If a version has several commits, the last one is used.
+    commits=$(git log --first-parent --format=%h origin/main -- lib/assets/buildtools.version lib/assets/buildtools.json)
     for commit in $commits; do
         version=$(git show "$commit:lib/assets/buildtools.version")
         mkdir -p "$api/buildtools/$version"
         file="$api/buildtools/$version/index.json"
         test -f "$file" || git show "$commit:lib/assets/buildtools.json" > "$file"
-        if ! git show "$commit:lib/assets/buildtools.json" | cmp -s - "$file"; then
-            echo "The definitions of $version differ from those in $commit. Change lib/assets/buildtools.version." >&2
-            exit 1
-        fi
     done
     (cd "$api/buildtools" && printf '%s\n' *) | sort -rV | jq -Rn '[inputs]' > "$api/versions/index.json"
     latest=$(jq -r '.[0]' "$api/versions/index.json")

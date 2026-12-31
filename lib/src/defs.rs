@@ -391,7 +391,7 @@ mod test {
     #[test]
     fn test_embedded_version_is_date() {
         let version = embedded_version();
-        let pattern = regex::Regex::new(r"^\d{4}-\d{2}-\d{2}(\.\d+)?$").unwrap();
+        let pattern = regex::Regex::new(r"^\d{4}-\d{2}-\d{2}$").unwrap();
         assert!(pattern.is_match(&version), "{version}");
     }
 

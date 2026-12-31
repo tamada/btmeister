@@ -46,17 +46,16 @@ You need [Rust](https://www.rust-lang.org/tools/install), [just](https://just.sy
    }
    ```
 
-2. Change the version in `lib/assets/buildtools.version` to the date of today, such as `2027-01-15`. If it already has that date, add a number, such as `2027-01-15.1`.
-3. Run `just generate`. It updates `buildtools.json` and the list of the supported build tools in the document.
-4. Try it with a project that uses the tool.
+2. Run `just generate`. It updates `buildtools.json`, the version of the definitions (the date of today), and the list of the supported build tools in the document.
+3. Try it with a project that uses the tool.
 
    ```sh
    cargo run -- --no-user-defs path/to/project
    ```
 
-5. Run `cargo test --workspace`. The tests find mistakes such as duplicated names. You do not need to add a test for each tool.
-6. Add a line to the release notes of the next version in `.github/release-notes`.
-7. Commit all of the changed files, including the generated ones, and open a pull request with links to the official documentation of the file names and to an example repository.
+4. Run `cargo test --workspace`. The tests find mistakes such as duplicated names. You do not need to add a test for each tool.
+5. Add a line to the release notes of the next version in `.github/release-notes`.
+6. Commit all of the changed files, including the generated ones, and open a pull request with links to the official documentation of the file names and to an example repository.
 
 When the pull request is merged, the new definitions are published on the site. Users get them with `btmeister --update-defs`, without waiting for the next release.
 
