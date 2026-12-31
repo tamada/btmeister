@@ -1,0 +1,55 @@
+name: Request a build tool
+description: Ask for a new build tool, or for a missing file name of a supported one
+title: "Support "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [supported build tools](https://tamada.github.io/btmeister/usage/) and [what is accepted](https://github.com/tamada/btmeister/blob/main/CONTRIBUTING.md#what-is-accepted) first.
+        For a tool that is used only by you or your team, use a [user definition file](https://tamada.github.io/btmeister/usage/) instead.
+  - type: input
+    id: name
+    attributes:
+      label: Tool name
+      placeholder: Meson
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL of the tool
+      placeholder: https://mesonbuild.com
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Build file names
+      description: One name in each line. If the tool finds the file only in a fixed directory, write the path, such as `.github/workflows/*.yml`. If the tool has a lock file, write it, too, and say that it is a lock file.
+      placeholder: meson.build
+    validations:
+      required: true
+  - type: input
+    id: document
+    attributes:
+      label: Official documentation of the file names
+      description: The page that says that the tool reads these files by default
+      placeholder: https://mesonbuild.com/Tutorial.html
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: Example repository
+      description: A public repository that uses the tool
+      placeholder: https://github.com/owner/name
+    validations:
+      required: true
+  - type: textarea
+    id: shared
+    attributes:
+      label: Other tools that use the same file names
+      description: If you know any, write how to tell them apart, such as another file or a line that only one of the tools has. For example, both Bazel and Pants use `BUILD`, but only Pants has `pants.toml`.
+    validations:
+      required: false
