@@ -1,4 +1,4 @@
-// Change the version in buildtools.version, too, if the definitions differ from those of the last release.
+// Change the version in buildtools.version, too. Then, the definitions are published when they are merged into main.
 class BuildToolDef {
   name = string
   `build-files`: Listing<String>

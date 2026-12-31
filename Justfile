@@ -61,7 +61,7 @@ defs2md: pkl2json
     ' "$doc" > "$tmp/doc"
     cat "$tmp/doc" > "$doc"
 
-# Put the definitions, including those of the past releases, into the site as a static REST API
+# Put the definitions, including the past versions on main, into the site as a static REST API
 defs_api:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -71,14 +71,14 @@ defs_api:
     mkdir -p "$api/buildtools/$current" "$api/versions" "$api/schema"
     cp assets/buildtools.json "$api/buildtools/$current/index.json"
     cp assets/buildtools.json.schema "$api/schema/index.json"
-    for tag in $(git tag --list 'v*'); do
-        # The definitions had no versions before v0.9.0.
-        version=$(git show "$tag:assets/buildtools.version" 2> /dev/null) || continue
+    commits=$(git log --first-parent --format=%h origin/main -- assets/buildtools.version)
+    for commit in $commits; do
+        version=$(git show "$commit:assets/buildtools.version")
         mkdir -p "$api/buildtools/$version"
         file="$api/buildtools/$version/index.json"
-        test -f "$file" || git show "$tag:assets/buildtools.json" > "$file"
-        if ! git show "$tag:assets/buildtools.json" | cmp -s - "$file"; then
-            echo "The definitions differ from those of $tag. Change assets/buildtools.version from $version." >&2
+        test -f "$file" || git show "$commit:assets/buildtools.json" > "$file"
+        if ! git show "$commit:assets/buildtools.json" | cmp -s - "$file"; then
+            echo "The definitions of $version differ from those in $commit. Change assets/buildtools.version." >&2
             exit 1
         fi
     done
