@@ -47,7 +47,7 @@ impl TempDir {
         xdg: Option<&OsStr>,
         args: &[&str],
     ) -> (Option<i32>, Vec<String>, String) {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"));
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_btmeister"));
         cmd.current_dir(&self.0)
             .env_remove("RUST_LOG")
             .env_remove("XDG_CONFIG_HOME")

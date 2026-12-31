@@ -13,6 +13,11 @@ keywords.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+# The library has the name "btmeister" on crates.io, but the command has the same name, too.
+[[bin]]
+name = "btmeister"
+path = "src/main.rs"
+
 [dependencies]
 btmeister.workspace = true
 clap = { version = "4.5.27", features = ["derive"] }

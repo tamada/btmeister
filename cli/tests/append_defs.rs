@@ -24,7 +24,7 @@ impl TempDir {
         let json = format!("[{}]", items.collect::<Vec<_>>().join(","));
         std::fs::write(self.0.join("defs.json"), json).unwrap();
 
-        let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+        let output = Command::new(env!("CARGO_BIN_EXE_btmeister"))
             .current_dir(&self.0)
             .env_remove("RUST_LOG")
             .args([
@@ -96,7 +96,7 @@ fn test_broken_append_defs_shows_path() {
     let dir = TempDir::new("broken-append", &["Makefile"]);
     std::fs::write(dir.0.join("broken.json"), "{not valid json").unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+    let output = Command::new(env!("CARGO_BIN_EXE_btmeister"))
         .current_dir(&dir.0)
         .env_remove("RUST_LOG")
         .args([
@@ -115,7 +115,7 @@ fn test_broken_append_defs_shows_path() {
     assert!(stderr.contains("parse error:"), "{stderr}");
     assert!(stderr.contains("broken.json"), "{stderr}");
 
-    let output = Command::new(env!("CARGO_BIN_EXE_btmeister-cli"))
+    let output = Command::new(env!("CARGO_BIN_EXE_btmeister"))
         .current_dir(&dir.0)
         .env_remove("RUST_LOG")
         .args([
