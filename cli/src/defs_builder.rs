@@ -4,14 +4,14 @@ use std::path::{Path, PathBuf};
 use btmeister::defs::{self, BuildToolDefs};
 use btmeister::{Filter, MeisterError, Result};
 
-use crate::cli;
+use crate::{cli, downloaded};
 
 /// Returns the user configuration directory path for `buildtools.json`.
 ///
 /// - On Unix (including macOS): `$XDG_CONFIG_HOME/btmeister/buildtools.json` when
 ///   `XDG_CONFIG_HOME` is set to an absolute path, otherwise `~/.config/btmeister/buildtools.json`
 /// - On Windows: `%APPDATA%\btmeister\buildtools.json` (or `%USERPROFILE%\AppData\Roaming\btmeister\buildtools.json`)
-fn user_defs_path() -> Option<PathBuf> {
+pub(crate) fn user_defs_path() -> Option<PathBuf> {
     user_defs_path_with(cfg!(windows), |key| std::env::var_os(key))
 }
 
@@ -35,7 +35,7 @@ fn user_defs_path_with(
     config_dir.map(|dir| dir.join("btmeister").join("buildtools.json"))
 }
 
-fn with_path(path: &Path, err: MeisterError) -> MeisterError {
+pub(crate) fn with_path(path: &Path, err: MeisterError) -> MeisterError {
     let prefix = path.display();
     match err {
         MeisterError::IO(e) => {
@@ -76,7 +76,11 @@ pub fn construct(opts: cli::DefOpts) -> Result<BuildToolDefs> {
     let custom_defs = opts.definition.is_some();
     let mut defs = match opts.definition {
         Some(path) => defs::construct(Some(path.clone()), None).map_err(|e| with_path(&path, e))?,
-        None => defs::construct(None, None)?,
+        None if opts.no_user_defs => defs::construct(None, None)?,
+        None => match downloaded::load()? {
+            Some(downloaded) => downloaded.definitions,
+            None => defs::construct(None, None)?,
+        },
     };
     if !custom_defs && !opts.no_user_defs {
         if let Some(user_path) = user_defs_path() {

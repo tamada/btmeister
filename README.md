@@ -40,7 +40,9 @@ Options:
       --append-defs <DEFS_JSON>
           Specify the additional definitions of the build tools. They override the definitions with the same names.
       --no-user-defs
-          Do not load the user definition file from the configuration directory.
+          Use neither the user definition file nor the downloaded definitions.
+      --update-defs
+          Download the latest definitions of the build tools, and use them from the next time. It needs curl.
       --lock-files
           Detect the lock files, such as Cargo.lock, in addition to the build files.
   -I, --includes <TOOL_NAME>

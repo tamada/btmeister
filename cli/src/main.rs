@@ -1,5 +1,6 @@
 mod cli;
 mod defs_builder;
+mod downloaded;
 mod fmt;
 
 use crate::cli::InputOpts;
@@ -130,6 +131,10 @@ mod gencomp {
 }
 
 fn perform(opts: cli::Options) -> Result<()> {
+    if opts.defopts.update_defs {
+        println!("{}", downloaded::update()?);
+        return Ok(());
+    }
     let (input_opts, output_opts, defopts) = (opts.inputs, opts.outputs, opts.defopts);
     #[cfg(debug_assertions)]
     let compopts = opts.compopts;

@@ -19,7 +19,8 @@ Arguments:
 Options:
   -D, --definition <DEFS_JSON>     Specify the definitions of the build tools, instead of all of the default ones.
       --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools. They override the definitions with the same names.
-      --no-user-defs               Do not load the user definition file from the configuration directory.
+      --no-user-defs               Use neither the user definition file nor the downloaded definitions.
+      --update-defs                Download the latest definitions of the build tools, and use them from the next time. It needs curl.
       --lock-files                 Detect the lock files, such as Cargo.lock, in addition to the build files.
   -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
                                    [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
@@ -87,12 +88,18 @@ When `--definition` is not specified, btmeister also loads the user definition f
 - Linux / macOS: `$XDG_CONFIG_HOME/btmeister/buildtools.json` (defaults to `~/.config/btmeister/buildtools.json` if `XDG_CONFIG_HOME` is unset or not an absolute path)
 - Windows: `%APPDATA%\btmeister\buildtools.json`
 
-Pass `--no-user-defs` to disable loading the user definition file.
+Pass `--no-user-defs` to disable loading the user definition file and the downloaded definitions described below.
 
 #### Versions of the definitions
 
-The built-in definitions have their own version, which is the date of the last change. `btmeister --version` shows it.
+The definitions have their own version, which is the date of the last change. `btmeister --version` shows the version in use, and whether it is built-in or downloaded.
 Record it with the results of a survey, because the results depend on the definitions.
+
+`btmeister --update-defs` downloads the latest definitions, without updating btmeister itself. They are never updated automatically.
+
+- It needs the `curl` command, so it is not available in the container image.
+- The definitions are saved as `downloaded.json` in the same directory as the user definition file. They are used instead of the built-in ones only if they are newer. To go back to the built-in ones, delete the file.
+- `--append-defs` and the user definition file override the downloaded definitions, too. They are not used with `--definition` and `--no-user-defs`.
 
 The definitions are also available from this site. The files of the past versions are kept, so the same definitions can be used again with `--definition`.
 
