@@ -1,10 +1,33 @@
 # btmeister
 
 This is the library to detect the build tools/task runners in the projects.
+The command line interface is available as [btmeister-cli](https://crates.io/crates/btmeister-cli).
+
+## Usage
+
+```sh
+cargo add btmeister
+```
+
+```rust
+use std::path::PathBuf;
+
+fn main() -> Result<(), btmeister::MeisterError> {
+    let meister = btmeister::Meister::default();
+    // Directories and archive files, such as .zip and .tar.gz, are available.
+    let result = meister.find(PathBuf::from("path/to/project"))?;
+    for tool in &result.tools {
+        println!("{}: {}", tool.path.display(), tool.def.name);
+    }
+    Ok(())
+}
+```
+
+See [the documentation](https://docs.rs/btmeister) for the details.
 
 ## Build Tool Definitions
 
-The the build tools are defined in the JSON file which contains the binaries.
+The build tools are defined in a JSON file, which is included in the library.
 The schema of the definition JSON file is as follows.
 
 ```json
