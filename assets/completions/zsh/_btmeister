@@ -42,7 +42,8 @@ git-exclude\:"ignore respecting \`.git/info/exclude\` file"))' \
 '--format=[Specify the output format]:FORMAT:(csv default json markdown xml yaml)' \
 '-l+[Specify the log level.]:LEVEL:(error warn info debug trace)' \
 '--level=[Specify the log level.]:LEVEL:(error warn info debug trace)' \
-'--no-user-defs[Do not load the user definition file from the configuration directory.]' \
+'--no-user-defs[Use neither the user definition file nor the downloaded definitions.]' \
+'()--update-defs[Download the latest definitions of the build tools, and use them from the next time. It needs curl.]' \
 '--lock-files[Detect the lock files, such as Cargo.lock, in addition to the build files.]' \
 '-L[Print the build tools'\'' definition list]' \
 '--list-defs[Print the build tools'\'' definition list]' \

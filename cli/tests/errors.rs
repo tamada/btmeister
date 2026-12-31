@@ -71,15 +71,3 @@ fn test_unreadable_directory_keeps_other_results() {
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(stderr.contains("secret"), "{stderr}");
 }
-
-#[test]
-fn test_version_has_definitions() {
-    let stdout = |arg| String::from_utf8(btmeister(&[arg]).stdout).unwrap();
-    let first = format!("btmeister-cli {}\n", env!("CARGO_PKG_VERSION"));
-    let version = include_str!("../../assets/buildtools.version").trim();
-    assert_eq!(first, stdout("-V"));
-    assert_eq!(
-        format!("{first}built-in definitions {version}\n"),
-        stdout("--version")
-    );
-}

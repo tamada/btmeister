@@ -3,16 +3,17 @@ use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use crate::downloaded;
 use btmeister::defs;
 use btmeister::{IgnoreType, LogLevel, MeisterError, Result};
 
 /// The text for `--version`. `-V` prints only the first line.
 static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
-    format!(
-        "{}\nbuilt-in definitions {}",
-        env!("CARGO_PKG_VERSION"),
-        defs::embedded_version()
-    )
+    let definitions = match downloaded::load() {
+        Ok(Some(downloaded)) => format!("{} (downloaded)", downloaded.version),
+        _ => format!("{} (built-in)", defs::embedded_version()),
+    };
+    format!("{}\ndefinitions {definitions}", env!("CARGO_PKG_VERSION"))
 });
 
 #[derive(Parser, Debug)]
@@ -150,9 +151,16 @@ pub(crate) struct DefOpts {
 
     #[arg(
         long,
-        help = "Do not load the user definition file from the configuration directory."
+        help = "Use neither the user definition file nor the downloaded definitions."
     )]
     pub(crate) no_user_defs: bool,
+
+    #[arg(
+        long,
+        conflicts_with = "dirs",
+        help = "Download the latest definitions of the build tools, and use them from the next time. It needs curl."
+    )]
+    pub(crate) update_defs: bool,
 
     #[arg(
         long,
