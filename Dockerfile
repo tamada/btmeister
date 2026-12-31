@@ -11,7 +11,7 @@ RUN    cargo build --locked --release \
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 USER nonroot
 
-ARG VERSION=0.8.2
+ARG VERSION=0.9.0
 
 LABEL org.opencontainers.image.authors="Haruaki Tamada <tamada@users.noreply.github.com>" \
     org.opencontainers.image.url="https://github.com/tamada/btmeister" \

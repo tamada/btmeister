@@ -186,7 +186,7 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 
 ## 🐳 Docker
 
-[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
+[![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.9.0-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 
 ```sh
 docker run --rm -it -v $PWD:/app quay.io/tama5/btmeister:latest .
