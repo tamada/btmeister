@@ -29,12 +29,12 @@ completions:
 # Regenerate all generated files in the repository. CI checks that they are up to date.
 generate: generate_defs completions
 
-# Regenerate all files derived from assets/buildtools.pkl
+# Regenerate all files derived from lib/assets/buildtools.pkl
 generate_defs: pkl2json defs2md
 
 # Convert the build tool definition file (pkl) into the JSON file
 pkl2json:
-    pkl eval -f json -o assets/buildtools.json assets/buildtools.pkl
+    pkl eval -f json -o lib/assets/buildtools.json lib/assets/buildtools.pkl
 
 # Update the list of the supported build tools in the document
 defs2md: pkl2json
@@ -49,7 +49,7 @@ defs2md: pkl2json
     done
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
-    jq -r '.[] | "- [\(.name)](\(.url))"' assets/buildtools.json > "$tmp/list"
+    jq -r '.[] | "- [\(.name)](\(.url))"' lib/assets/buildtools.json > "$tmp/list"
     awk -v list="$tmp/list" '
         /^\[\/\/\]: # \(end of the generated list/ { skip = 0; print "" }
         !skip { print }
@@ -67,18 +67,18 @@ defs_api:
     set -euo pipefail
     api=docs/static/api/v1
     rm -rf "$api"
-    current=$(cat assets/buildtools.version)
+    current=$(cat lib/assets/buildtools.version)
     mkdir -p "$api/buildtools/$current" "$api/versions" "$api/schema"
-    cp assets/buildtools.json "$api/buildtools/$current/index.json"
-    cp assets/buildtools.json.schema "$api/schema/index.json"
-    commits=$(git log --first-parent --format=%h origin/main -- assets/buildtools.version)
+    cp lib/assets/buildtools.json "$api/buildtools/$current/index.json"
+    cp lib/assets/buildtools.json.schema "$api/schema/index.json"
+    commits=$(git log --first-parent --format=%h origin/main -- lib/assets/buildtools.version)
     for commit in $commits; do
-        version=$(git show "$commit:assets/buildtools.version")
+        version=$(git show "$commit:lib/assets/buildtools.version")
         mkdir -p "$api/buildtools/$version"
         file="$api/buildtools/$version/index.json"
-        test -f "$file" || git show "$commit:assets/buildtools.json" > "$file"
-        if ! git show "$commit:assets/buildtools.json" | cmp -s - "$file"; then
-            echo "The definitions of $version differ from those in $commit. Change assets/buildtools.version." >&2
+        test -f "$file" || git show "$commit:lib/assets/buildtools.json" > "$file"
+        if ! git show "$commit:lib/assets/buildtools.json" | cmp -s - "$file"; then
+            echo "The definitions of $version differ from those in $commit. Change lib/assets/buildtools.version." >&2
             exit 1
         fi
     done

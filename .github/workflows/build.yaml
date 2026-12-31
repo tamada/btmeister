@@ -48,6 +48,10 @@ jobs:
         if: always()
         run: just clippy
 
+      - name: Check that the crates can be packaged
+        if: always()
+        run: cargo package --workspace --locked
+
       - name: Check the generated files
         if: always()
         run: |

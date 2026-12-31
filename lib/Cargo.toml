@@ -1,11 +1,12 @@
 [package]
 name = "btmeister"
 readme = "README.md"
-categories = ["build-tools", "task-runners"]
+categories = ["development-tools::build-utils"]
 description = "An API for detecting build tools/task runners in use of the projects"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 keywords.workspace = true
