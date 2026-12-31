@@ -31,7 +31,7 @@ copyright = "Copyright &copy; 2024 by Haruaki Tamada. Made with [Hugo](https://g
     url = "https://github.com/tamada/btmeister"
     weight = 200
 [[menus.footer]]
-    name = ":smile: About"
+    name = "😄 About"
     pageRef = "/about"
     weight = 50
 

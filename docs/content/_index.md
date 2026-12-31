@@ -1,5 +1,5 @@
 ---
-title: ":house: btmeister"
+title: "🏠 btmeister"
 date: 2024-06-10
 ---
 
@@ -13,7 +13,7 @@ date: 2024-06-10
 [![Homebrew](https://img.shields.io/badge/Homebrew-tamada/tap/btmeister-blue?logo=homebrew)](https://github.com/tamada/homebrew-tap)
 {{< /keywordList >}}
 
-## :speaking_head: Description
+## 🗣️ Description
 
 This tool aims to detect the build tools in use for the project for surveying the share of the build tools.
 The build tools build a project along with the rules defined in the build files.

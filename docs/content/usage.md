@@ -1,5 +1,5 @@
 ---
-title: ":runner: Usage"
+title: "🏃 Usage"
 date: 2024-06-10
 ---
 
@@ -184,7 +184,7 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 ]
 ```
 
-## :whale: Docker
+## 🐳 Docker
 
 [![Docker](https://img.shields.io/badge/Docker-quay.io/tama5/btmeister:0.8.2-blue?logo=docker)](https://quay.io/repository/tama5/btmeister)
 
