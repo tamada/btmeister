@@ -89,6 +89,31 @@ When `--definition` is not specified, btmeister also loads the user definition f
 
 Pass `--no-user-defs` to disable loading the user definition file.
 
+#### Versions of the definitions
+
+The built-in definitions have their own version, which is the date of the last change. `btmeister --version` shows it.
+Record it with the results of a survey, because the results depend on the definitions.
+
+The definitions are also available from this site. The files of the past versions are kept, so the same definitions can be used again with `--definition`.
+
+The base URL is `https://tamada.github.io/btmeister/api/v1`.
+
+| Endpoint | Contents |
+|---|---|
+| `/versions/` | The list of the versions, from the newest one |
+| `/buildtools/` | The latest definitions |
+| `/buildtools/<version>/` | The definitions of the version, such as `/buildtools/2026-12-31/` |
+| `/schema/` | The JSON schema of the definitions |
+
+For example, the following commands use the definitions of 2026-12-31.
+
+```sh
+curl -fsSL -o defs.json https://tamada.github.io/btmeister/api/v1/buildtools/2026-12-31/
+btmeister --definition defs.json ~/projects
+```
+
+`v1` is the version of the format. It changes if btmeister of an older version would read the definitions wrongly. `v1` needs btmeister 0.9.0 or later.
+
 ### Sample Output
 
 ```sh
