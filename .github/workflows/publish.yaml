@@ -21,61 +21,8 @@ jobs:
         run: |
           echo "tag=${GITHUB_HEAD_REF##*/v}" >> $GITHUB_OUTPUT
 
-  site:
-    runs-on: ubuntu-latest
-    needs: setup
-    permissions:
-      contents: write # to push gh-pages
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-          fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
-
-      - name: Initialize Git
-        shell: bash
-        run: |
-          git config --global user.name  "GitHub Actions"
-          git config --global user.email "action@github.com"
-          git worktree add docs/public gh-pages
-          
-      - name: Setup Rust
-        run: rustup toolchain install stable --profile minimal --component llvm-tools-preview
-
-      - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
-        with:
-          tool: cargo-llvm-cov
-
-      # Hugo Modules (the themes) require Go.
-      - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
-
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
-        with:
-          hugo-version: '0.168.0'
-          extended: true
-
-      - name: Build site
-        run: |
-          cargo llvm-cov --locked --html
-          mkdir -p docs/static/coverage
-          cp -r target/llvm-cov/html/* docs/static/coverage/
-          hugo -s docs
-
-      - name: Deploy Site
-        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs/public
-
   binaries:
-    needs: [setup, site]
+    needs: setup
     uses: ./.github/workflows/binaries.yaml
     with:
       tag: ${{ needs.setup.outputs.tag }}
@@ -109,6 +56,21 @@ jobs:
           ls -l dist
           test "$(ls dist/*.tar.gz | wc -l)" -eq 5
           gh release create "$TAG" --target "$COMMIT" --title "Release $TAG" --notes-file ".github/release-notes/$TAG.md" dist/*.tar.gz
+
+  # binaries.yaml built the site, and the packages have the same one.
+  site:
+    runs-on: ubuntu-latest
+    needs: release
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy the site
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   image:
     needs: [setup, release]
