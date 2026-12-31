@@ -25,14 +25,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.vars.outputs.branch }}
-          fetch-depth: 0 # Fetch all history for .GitInfo and .Lastmod
 
       - name: Initialize Git
         shell: bash
         run: |
           git config --global user.name  "GitHub Actions"
           git config --global user.email "action@github.com"
-          git worktree add docs/public gh-pages
 
       - name: Update Version
         run: |

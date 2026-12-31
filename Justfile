@@ -26,9 +26,6 @@ test: (build "")
 completions:
     cargo run -- --generate-completion-files --completion-out-dir assets/completions
 
-prepare_site_build:
-    test -d docs/public || git worktree add -f docs/public gh-pages
-
 # Regenerate all generated files in the repository. CI checks that they are up to date.
 generate: generate_defs completions
 
@@ -65,7 +62,7 @@ defs2md: pkl2json
     cat "$tmp/doc" > "$doc"
 
 # Generate the document site with Hugo
-site: prepare_site_build
+site:
     hugo -s docs
 
 # Build the docker image for gixor
