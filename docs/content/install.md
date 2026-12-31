@@ -27,12 +27,12 @@ The library is available as [`btmeister`](https://crates.io/crates/btmeister).
 
 ## :muscle: Install yourself
 
-Clone the project from GitHub and compile it like follows.
+Clone the project from GitHub and compile it as follows. It needs [Rust](https://www.rust-lang.org/tools/install).
 
 ```sh
 $ git clone https://github.com/tamada/btmeister.git
 $ cd btmeister
-$ cargo build --release
+$ cargo build --release --locked
 ```
 
-Then, `cargo` build the resultant `btmeister` executable on `target/release` directory.
+The executable is `target/release/btmeister`.

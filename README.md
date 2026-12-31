@@ -12,7 +12,7 @@
 
 Detecting the build tools in use.
 
-![btmeister_logo](https://raw.githubusercontent.com/tamada/btmeister/main/site/static/images/logo.png)
+![btmeister_logo](.github/assets/logo.png)
 
 ## :speaking_head: Description
 
@@ -54,8 +54,7 @@ Options:
       --exclude-files <BUILD_FILE_NAME>
           comma separated build file names to exclude. If start with '@', reads from file.
   -i, --ignore-type <IGNORE_TYPE>
-          Specify the ignore type. [default: default]
-          [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
+          Specify the ignore type. [default: default] [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
   -s, --skip-traverse <SKIP_DIRs>
           Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.
   -L, --list-defs
@@ -75,13 +74,14 @@ Options:
 ```sh
 $ btmeister ~/github.com/tamada/gibo-wrapper
 /home/tamada/github.com/tamada/gibo-wrapper
-    Cargo.toml: Cargo
-    Dockerfile: Docker
-    build.rs: Cargo
-    .github/workflows/publish.yaml: GitHub Actions
-    .github/workflows/docker.yaml: GitHub Actions
-    .github/workflows/versionup.yaml: GitHub Actions
-    .github/workflows/build.yaml: GitHub Actions
+    Cargo
+        Cargo.toml
+        build.rs
+    Docker
+        Dockerfile
+    GitHub Actions
+        .github/workflows/publish.yaml
+        .github/workflows/build.yaml
 $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 [
   {
@@ -101,14 +101,6 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
       },
       {
         "path": ".github/workflows/publish.yaml",
-        "tool-name": "GitHub Actions"
-      },
-      {
-        "path": ".github/workflows/docker.yaml",
-        "tool-name": "GitHub Actions"
-      },
-      {
-        "path": ".github/workflows/versionup.yaml",
         "tool-name": "GitHub Actions"
       },
       {

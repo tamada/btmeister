@@ -17,21 +17,38 @@ Arguments:
                  Supported archive files: tar, tar.bz2, tar.gz, tar.xz, tar.zstd, and zip.
 
 Options:
-  -D, --definition <DEFS_JSON>     Specify the definitions of the build tools, instead of all of the default ones.
-      --append-defs <DEFS_JSON>    Specify the additional definitions of the build tools. They override the definitions with the same names.
-      --no-user-defs               Use neither the user definition file nor the downloaded definitions.
-      --update-defs                Download the latest definitions of the build tools, and use them from the next time. It needs curl.
-      --lock-files                 Detect the lock files, such as Cargo.lock, in addition to the build files.
-  -i, --ignore-type <IGNORE_TYPE>  specify the ignore type. [default: default] 
-                                   [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
-  -s, --skip-traverse <SKIP_DIRs>  Specify the names or the relative paths of the directories to skip.
-                                   Comma separated values are acceptable.
-  -L, --list-defs                  Print the build tools' definition list
-  -f, --format <FORMAT>            Specify the output format [default: default] 
-                                   [possible values: csv, default, json, markdown, xml, yaml]
-  -v, --verbose                    Show verbose output.
-  -h, --help                       Print help (see more with '--help')
-  -V, --version                    Print version
+  -D, --definition <DEFS_JSON>
+          Specify the definitions of the build tools, instead of all of the default ones.
+      --append-defs <DEFS_JSON>
+          Specify the additional definitions of the build tools. They override the definitions with the same names.
+      --no-user-defs
+          Use neither the user definition file nor the downloaded definitions.
+      --update-defs
+          Download the latest definitions of the build tools, and use them from the next time. It needs curl.
+      --lock-files
+          Detect the lock files, such as Cargo.lock, in addition to the build files.
+  -I, --includes <TOOL_NAME>
+          comma separated tool names to include. If start with '@', reads from file.
+  -E, --excludes <TOOL_NAME>
+          comma separated tool names to exclude. If start with '@', reads from file.
+      --include-files <BUILD_FILE_NAME>
+          comma separated build file names to include. If start with '@', reads from file.
+      --exclude-files <BUILD_FILE_NAME>
+          comma separated build file names to exclude. If start with '@', reads from file.
+  -i, --ignore-type <IGNORE_TYPE>
+          Specify the ignore type. [default: default] [possible values: default, hidden, ignore, git-ignore, git-global, git-exclude]
+  -s, --skip-traverse <SKIP_DIRs>
+          Specify the names or the relative paths of the directories to skip. Comma separated values are acceptable.
+  -L, --list-defs
+          Print the build tools' definition list
+  -f, --format <FORMAT>
+          Specify the output format [default: default] [possible values: csv, default, json, markdown, xml, yaml]
+  -l, --level <LEVEL>
+          Specify the log level. [default: warn] [possible values: error, warn, info, debug, trace]
+  -h, --help
+          Print help (see more with '--help')
+  -V, --version
+          Print version
 ```
 
 The default build tool definitions are available on [this site](https://tamada.github.io/btmeister/api/v1/buildtools/) ([JSON schema](https://tamada.github.io/btmeister/api/v1/schema/)).
@@ -44,13 +61,16 @@ It is useful for surveys, since a lock file is sometimes the only sign of the to
 
 ```sh
 $ btmeister --lock-files ~/github.com/tamada/gibo-wrapper
-/Users/tamada/github.com/tamada/gibo-wrapper
+/home/tamada/github.com/tamada/gibo-wrapper
     Cargo
-        Cargo.lock
         Cargo.toml
+        Cargo.lock
         build.rs
     Docker
         Dockerfile
+    GitHub Actions
+        .github/workflows/publish.yaml
+        .github/workflows/build.yaml
 ```
 
 With this option, `--include-files` and `--exclude-files` accept the names of lock files, and `--list-defs` lists them in all formats.
@@ -125,14 +145,19 @@ btmeister --definition defs.json ~/projects
 
 ```sh
 $ btmeister ~/github.com/tamada/gibo-wrapper
-/Users/tamada/github.com/tamada/gibo-wrapper
-    Cargo.toml: Cargo
-    Dockerfile: Docker
-    build.rs: Cargo
+/home/tamada/github.com/tamada/gibo-wrapper
+    Cargo
+        Cargo.toml
+        build.rs
+    Docker
+        Dockerfile
+    GitHub Actions
+        .github/workflows/publish.yaml
+        .github/workflows/build.yaml
 $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
 [
   {
-    "base": "/Users/tamada/products/gibo-wrapper",
+    "base": "/home/tamada/github.com/tamada/gibo-wrapper",
     "build-tools": [
       {
         "path": "Cargo.toml",
@@ -145,6 +170,14 @@ $ btmeister --format json ~/github.com/tamada/gibo-wrapper | jq .
       {
         "path": "build.rs",
         "tool-name": "Cargo"
+      },
+      {
+        "path": ".github/workflows/publish.yaml",
+        "tool-name": "GitHub Actions"
+      },
+      {
+        "path": ".github/workflows/build.yaml",
+        "tool-name": "GitHub Actions"
       }
     ]
   }

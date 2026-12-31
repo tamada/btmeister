@@ -20,9 +20,9 @@ date: 2024-06-10
 
 The logo of btmeister is as follows.
 
-![btmeister_logo](https://raw.githubusercontent.com/tamada/btmeister/main/site/static/images/logo.png)
+![btmeister_logo](https://raw.githubusercontent.com/tamada/btmeister/main/docs/static/images/logo.png)
 
-This image is refered from [freesvg.org](https://freesvg.org/worker-with-tool) by [OpenClipart](https://freesvg.org/by/OpenClipart).
+This image is from [freesvg.org](https://freesvg.org/worker-with-tool) by [OpenClipart](https://freesvg.org/by/OpenClipart).
 
 ## Project Name `btmeister`
 
