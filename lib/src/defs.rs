@@ -107,6 +107,13 @@ pub struct BuildToolDefs {
     pub(crate) lock_files: bool,
 }
 
+/// Returns the version of the definitions included in the library.
+/// It is the date of the last change, such as `2026-12-31`, and differs from the version of the library.
+pub fn embedded_version() -> String {
+    let f = Asset::get("buildtools.version").expect("fatal: no asset was included!!");
+    String::from_utf8_lossy(&f.data).trim().to_string()
+}
+
 impl Default for BuildToolDefs {
     /// The `default`` function parses the defitions of the build tools from the asset file included in the library,
     /// and build an object of BuildToolDefs.
@@ -344,7 +351,10 @@ pub fn construct(defs: Option<PathBuf>, append: Option<PathBuf>) -> Result<Build
         log::info!("load definition from {:?}", path.to_string_lossy());
         BuildToolDefs::parse(path)
     } else {
-        log::info!("load definition from assets");
+        log::info!(
+            "load definition from assets (version {})",
+            embedded_version()
+        );
         Ok(BuildToolDefs::default())
     };
     match def {
@@ -375,6 +385,14 @@ mod test {
 
     fn names(defs: &BuildToolDefs) -> Vec<&str> {
         defs.iter().map(|d| d.name.as_str()).collect()
+    }
+
+    /// The version is a part of the URL of the definitions on the site.
+    #[test]
+    fn test_embedded_version_is_date() {
+        let version = embedded_version();
+        let pattern = regex::Regex::new(r"^\d{4}-\d{2}-\d{2}(\.\d+)?$").unwrap();
+        assert!(pattern.is_match(&version), "{version}");
     }
 
     #[test]

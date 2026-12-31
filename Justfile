@@ -61,8 +61,33 @@ defs2md: pkl2json
     ' "$doc" > "$tmp/doc"
     cat "$tmp/doc" > "$doc"
 
+# Put the definitions, including those of the past releases, into the site as a static REST API
+defs_api:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    api=docs/static/api/v1
+    rm -rf "$api"
+    current=$(cat assets/buildtools.version)
+    mkdir -p "$api/buildtools/$current" "$api/versions" "$api/schema"
+    cp assets/buildtools.json "$api/buildtools/$current/index.json"
+    cp assets/buildtools.json.schema "$api/schema/index.json"
+    for tag in $(git tag --list 'v*'); do
+        # The definitions had no versions before v0.9.0.
+        version=$(git show "$tag:assets/buildtools.version" 2> /dev/null) || continue
+        mkdir -p "$api/buildtools/$version"
+        file="$api/buildtools/$version/index.json"
+        test -f "$file" || git show "$tag:assets/buildtools.json" > "$file"
+        if ! git show "$tag:assets/buildtools.json" | cmp -s - "$file"; then
+            echo "The definitions differ from those of $tag. Change assets/buildtools.version from $version." >&2
+            exit 1
+        fi
+    done
+    (cd "$api/buildtools" && printf '%s\n' *) | sort -rV | jq -Rn '[inputs]' > "$api/versions/index.json"
+    latest=$(jq -r '.[0]' "$api/versions/index.json")
+    cp "$api/buildtools/$latest/index.json" "$api/buildtools/index.json"
+
 # Generate the document site with Hugo
-site:
+site: defs_api
     hugo -s docs
 
 # Build the docker image for gixor

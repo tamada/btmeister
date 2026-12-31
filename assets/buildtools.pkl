@@ -1,3 +1,4 @@
+// Change the version in buildtools.version, too, if the definitions differ from those of the last release.
 class BuildToolDef {
   name = string
   `build-files`: Listing<String>

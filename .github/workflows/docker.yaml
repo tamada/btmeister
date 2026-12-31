@@ -67,7 +67,7 @@ jobs:
       - name: Try the image
         run: |
           arch=$(docker image inspect --format '{{.Architecture}}' btmeister:try)
-          version=$(docker run --rm btmeister:try --version)
+          version=$(docker run --rm btmeister:try -V)
           echo "$version ($arch)"
           [[ "$arch" == "$ARCH" ]]
           result=$(docker run --rm -v "$PWD/testdata:/app" btmeister:try --format csv hello.tar.xz)

@@ -1,11 +1,22 @@
 use clap::{Parser, ValueEnum};
 use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
+use btmeister::defs;
 use btmeister::{IgnoreType, LogLevel, MeisterError, Result};
 
+/// The text for `--version`. `-V` prints only the first line.
+static LONG_VERSION: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "{}\nbuilt-in definitions {}",
+        env!("CARGO_PKG_VERSION"),
+        defs::embedded_version()
+    )
+});
+
 #[derive(Parser, Debug)]
-#[clap(author, version, about, arg_required_else_help = true)]
+#[clap(author, version, long_version = LONG_VERSION.as_str(), about, arg_required_else_help = true)]
 pub(crate) struct Options {
     #[clap(flatten)]
     pub(crate) defopts: DefOpts,
