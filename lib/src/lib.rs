@@ -321,6 +321,11 @@ impl Meister {
                     if entry.iter().any(|name| name == GIT_DIR) {
                         continue;
                     }
+                    if let Some(name) = entry.file_name() {
+                        if is_macos_specific_file(&name.to_string_lossy()) {
+                            continue;
+                        }
+                    }
                     let path = entry.strip_prefix(".").unwrap_or(entry);
                     // The top-level directory is the project itself, so its name does not matter.
                     let in_project = root.and_then(|root| path.strip_prefix(root).ok());
@@ -440,6 +445,10 @@ impl Meister {
     }
 }
 
+fn is_macos_specific_file(file_name: &str) -> bool {
+    file_name == "__MACOSX" || file_name.starts_with("._")
+}
+
 /// Returns the top-level directory of the archive if it contains all entries.
 /// Archives usually have such a directory, which corresponds to the project directory.
 fn find_archive_root<'a>(entries: &[&'a Path]) -> Option<&'a Path> {
@@ -449,7 +458,7 @@ fn find_archive_root<'a>(entries: &[&'a Path]) -> Option<&'a Path> {
         let mut names = path.iter();
         let top = names.next()?;
         // macOS adds these entries for the attributes of the files.
-        if top == "__MACOSX" || top.to_string_lossy().starts_with("._") {
+        if is_macos_specific_file(&top.to_string_lossy()) {
             continue;
         }
         // A file at the top level, or the second top-level directory.
@@ -819,6 +828,20 @@ mod tests {
         let archive = dir.0.join("test.tar");
         write_tar(&archive, entries);
         found_paths(archive)
+    }
+
+    #[test]
+    fn test_find_archive_skips_apple_double() {
+        let entries = [
+            "p/._a.bzl",
+            "p/a.bzl",
+            "p/.github/workflows/._b.yml",
+            "p/.github/workflows/b.yml",
+        ];
+        assert_eq!(
+            vec!["p/.github/workflows/b.yml", "p/a.bzl"],
+            found_paths_in_tar("tar-apple-double", &entries)
+        );
     }
 
     #[test]
